@@ -47,4 +47,23 @@ NEIGHBOUR_CHARS = 800        # end of page x-1 and start of page x+1
 SUMMARY_CONCURRENCY = 8      # parallel requests
 IMAGE_DPI = 110              # page render resolution sent to the model
 
+# Small-to-big dense retrieval: each page is split into pieces that fit bge-small's
+# 512-token input (400 tokens + 64 overlap + ~15-token header + 2 special tokens),
+# pieces are searched, and a page scores as its best piece. Records stay one per page.
+PIECE_TOKENS = 400
+PIECE_OVERLAP = 64
+# bge-v1.5 recommends this prefix on short queries (not on passages).
+QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
+DENSE_TOP_PIECES = 400   # pieces fetched before collapsing to pages
+RRF_K = 60               # reciprocal rank fusion constant (Cormack et al., 2009)
+EVAL_KS = (1, 3, 5, 10)
+
+# Answer generation: a local open model served by Ollama (free, runs on-premises).
+OLLAMA_URL = "http://localhost:11434"
+GEN_MODEL = "qwen3:4b"   # 4B parameters, 4-bit quantized, 2.5 GB; fits a 4 GB GPU
+GEN_TOP_K = 5            # retrieved pages given to the model
+GEN_RETRIEVER = "hybrid+meta"  # chosen on dev retrieval results
+GEN_NUM_CTX = 8192       # context window in tokens: 5 pages x ~700 tokens + prompt + answer
+GEN_THINK = False        # step-by-step "thinking" mode; set after timing both on dev
+
 SEED = 42
