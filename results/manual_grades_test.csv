@@ -1,0 +1,25 @@
+id,grade,note
+financebench_id_00070,partial,"Says No (correct) but from the change in working capital (-355), not the balance (-1,561); also calls the metric not useful"
+financebench_id_00464,declined,NOT FOUND; gold page ranked 32 by hybrid
+financebench_id_00494,correct,"737, 777X and 787 rate changes"
+financebench_id_00499,wrong,"Says capital-intensive; gold says No (capex/revenue 5.1%)"
+financebench_id_00517,partial,"Yes is right; percentages wrong (54%/44%) and Services segment missed"
+financebench_id_00540,declined,NOT FOUND; gold pages ranked 8 by hybrid
+financebench_id_00678,wrong,"Says gross margin not improving; gold says improving 4.8% -> 5.3%"
+financebench_id_00807,declined,"Balance sheet retrieved (rank 3) but model would not compute the quick ratio; NOT FOUND at end"
+financebench_id_01091,wrong,"Says No ongoing legal battles while quoting the Lion Air / Ethiopian lawsuits"
+financebench_id_01148,correct,Packaging
+financebench_id_01226,correct,"Margin down 1.7 pp; drivers match"
+financebench_id_01858,correct,"65th consecutive year of increases"
+financebench_id_01865,declined,"NOT FOUND, though it mentions Consumer -3.9%"
+financebench_id_01928,correct,"$2,018M"
+financebench_id_01930,correct,"0% / flat"
+financebench_id_01935,correct,Supplemental indentures substituting the issuer
+financebench_id_01936,correct,"$81M of $93M employee costs (87%)"
+financebench_id_03029,correct,"$1,577M"
+financebench_id_03718,correct,0.4%
+financebench_id_03882,declined,"Gold page missed; NOT FOUND at end"
+financebench_id_04412,declined,NOT FOUND
+financebench_id_05718,partial,"$0.389B vs gold $0.40B (dividends paid line; 2.8% off)"
+financebench_id_10285,declined,"Gold page missed; NOT FOUND at end"
+financebench_id_10420,correct,-0.02
