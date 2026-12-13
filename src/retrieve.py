@@ -17,6 +17,8 @@ All return a ranked list of (page_id, score). Records stay one per page.
 
   +exp   Metric expansion (src/metrics.py): add the statement and line-item terms behind any
           metric the question names, to both queries.  +xb: to the BM25 query only.
+  +rr    Re-rank the first stage's top RERANK_DEPTH pages with a small cross-encoder
+         (MiniLM-L6); +rrb with a larger one (bge-reranker-base). See Retriever.rerank.
 
 Method names: base ("bm25", "dense", "hybrid") plus flags, e.g. "hybrid+meta+xb".
 """
@@ -71,6 +73,10 @@ class Retriever:
         self.pieces = [json.loads(l) for l in (config.INDEX_DIR / "pieces.jsonl").open(encoding="utf-8")]
         self.index = faiss.read_index(str(config.INDEX_DIR / "dense.faiss"))
         self.model = SentenceTransformer(config.EMBED_MODEL, device="cpu")
+        self.pieces_by_page: dict[str, list[dict]] = {}
+        for p in self.pieces:
+            self.pieces_by_page.setdefault(p["page_id"], []).append(p)
+        self._rerankers = {}  # loaded on first use
         # Filing metadata, for the filter.
         self.filings = {}  # pdf_id -> (company, fiscal_period)
         for p in self.pages:
@@ -127,16 +133,51 @@ class Retriever:
                 fused[pid] = fused.get(pid, 0.0) + 1.0 / (config.RRF_K + rank)
         return sorted(fused.items(), key=lambda x: -x[1])[:k]
 
+    # ---- re-ranking ---------------------------------------------------------------------
+    def rerank(self, query: str, cands: list[tuple[str, float]], k: int, flag: str):
+        """Second stage: a cross-encoder reads (question, piece) pairs together and scores
+        relevance; a page scores as its best piece, as in dense search. Unlike the bi-encoder,
+        which embeds question and piece separately, the cross-encoder sees both at once, so it
+        is more accurate but too slow to run over all 6,151 pieces: it only re-orders the
+        first stage's top RERANK_DEPTH pages."""
+        if flag not in self._rerankers:
+            from sentence_transformers import CrossEncoder
+            self._rerankers[flag] = CrossEncoder(config.RERANK_MODELS[flag], device="cpu",
+                                                 max_length=512)
+        ce = self._rerankers[flag]
+        q = normalize_query(query)
+        pairs, owner = [], []
+        for pid, _ in cands:
+            for piece in self.pieces_by_page.get(pid, []):
+                pairs.append((q, piece["text"]))
+                owner.append(pid)
+        scores = ce.predict(pairs, batch_size=16, show_progress_bar=False)
+        best: dict[str, float] = {}
+        for pid, s in zip(owner, scores):
+            best[pid] = max(best.get(pid, float("-inf")), float(s))
+        return sorted(best.items(), key=lambda x: -x[1])[:k]
+
     def search(self, method: str, query: str, k: int):
         """method = base + optional flags, e.g. "hybrid+meta+xb".
-        meta: metadata filter.  exp: metric expansion on both queries.  xb: on BM25 only."""
+        meta: metadata filter.  exp: metric expansion on both queries.  xb: on BM25 only.
+        rr / rrb: re-rank the top RERANK_DEPTH pages with the small / base cross-encoder."""
         base, *flags = method.split("+")
+        rr = next((f for f in flags if f in config.RERANK_MODELS), None)
+        depth = max(k, config.RERANK_DEPTH) if rr else k
         allowed = self.allowed_filings(query) if "meta" in flags else None
         terms = expand(query) if ("exp" in flags or "xb" in flags) else ""
         bm25_extra = terms
         dense_extra = terms if "exp" in flags else ""
         if base == "bm25":
-            return self.search_bm25(query, k, allowed, bm25_extra)
-        if base == "dense":
-            return self.search_dense(query, k, allowed, dense_extra)
-        return self.search_hybrid(query, k, allowed, bm25_extra, dense_extra)
+            res = self.search_bm25(query, depth, allowed, bm25_extra)
+        elif base == "dense":
+            res = self.search_dense(query, depth, allowed, dense_extra)
+        else:
+            res = self.search_hybrid(query, depth, allowed, bm25_extra, dense_extra)
+        if rr:
+            # Pages the re-ranker saw come first, in its order; any deeper pages keep their
+            # first-stage order after them, so Recall@10+ stays comparable.
+            head = self.rerank(query, res[:config.RERANK_DEPTH], config.RERANK_DEPTH, rr)
+            seen = {p for p, _ in head}
+            res = head + [x for x in res if x[0] not in seen]
+        return res[:k]

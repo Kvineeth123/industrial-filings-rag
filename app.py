@@ -69,8 +69,8 @@ def on_provider(provider):
     return gr.update(value=d["model"]), gr.update(value=d["base_url"], visible=provider != "anthropic")
 
 
-with gr.Blocks(title="Filing Q&A (RAG)") as demo:
-    gr.Markdown("# Filing Q&A: hybrid RAG with page citations\n"
+with gr.Blocks(title="FinancialFiling Q&A") as demo:
+    gr.Markdown("# FinancialFiling Q&A\n"
                 "Ask about 3M, Boeing, Lockheed Martin, Amcor, AES or American Water Works filings "
                 "(FinanceBench subset). Answers cite the exact filing page; click a citation to open it.")
     with gr.Row():

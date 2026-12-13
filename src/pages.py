@@ -15,7 +15,7 @@ Page record fields
   fiscal_period  "2018" or "2023Q2"
   header         "3M | 10K | 2018 | page 60": context a bare table page lacks
   text           page text extracted by PyMuPDF (used for BM25 and as answer context)
-  n_tokens       length of text in bge-small tokens (73% of pages exceed its 512 limit)
+  n_tokens       length of text in bge-small tokens (72% of pages exceed its 512 limit)
   has_table      True when the page looks like a financial table (numeric-density heuristic)
   low_text       True when the page has under 50 characters of text (likely a scanned image)
   content_hash   sha256 of text: re-summarize and re-embed only pages whose text changed

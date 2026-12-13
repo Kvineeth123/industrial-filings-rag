@@ -16,7 +16,8 @@
    "precision@10": 0.01,
    "hit@10": 0.1,
    "mrr": 0.058,
-   "docacc@5": 0.22
+   "docacc@5": 0.22,
+   "sec_per_query": 0.01
   },
   "dense": {
    "recall@1": 0.15,
@@ -32,7 +33,8 @@
    "precision@10": 0.07,
    "hit@10": 0.6,
    "mrr": 0.314,
-   "docacc@5": 0.5
+   "docacc@5": 0.5,
+   "sec_per_query": 0.05
   },
   "hybrid": {
    "recall@1": 0.1,
@@ -48,7 +50,8 @@
    "precision@10": 0.04,
    "hit@10": 0.4,
    "mrr": 0.203,
-   "docacc@5": 0.4
+   "docacc@5": 0.4,
+   "sec_per_query": 0.05
   },
   "bm25+meta": {
    "recall@1": 0.1,
@@ -64,7 +67,8 @@
    "precision@10": 0.03,
    "hit@10": 0.3,
    "mrr": 0.147,
-   "docacc@5": 0.94
+   "docacc@5": 0.94,
+   "sec_per_query": 0.02
   },
   "dense+meta": {
    "recall@1": 0.25,
@@ -80,7 +84,8 @@
    "precision@10": 0.07,
    "hit@10": 0.6,
    "mrr": 0.414,
-   "docacc@5": 0.78
+   "docacc@5": 0.78,
+   "sec_per_query": 0.03
   },
   "hybrid+meta": {
    "recall@1": 0.3,
@@ -96,7 +101,8 @@
    "precision@10": 0.07,
    "hit@10": 0.6,
    "mrr": 0.407,
-   "docacc@5": 0.82
+   "docacc@5": 0.82,
+   "sec_per_query": 0.05
   },
   "bm25+meta+xb": {
    "recall@1": 0.1,
@@ -112,7 +118,8 @@
    "precision@10": 0.08,
    "hit@10": 0.8,
    "mrr": 0.234,
-   "docacc@5": 0.9
+   "docacc@5": 0.9,
+   "sec_per_query": 0.02
   },
   "dense+meta+exp": {
    "recall@1": 0.15,
@@ -128,7 +135,8 @@
    "precision@10": 0.08,
    "hit@10": 0.7,
    "mrr": 0.417,
-   "docacc@5": 0.8
+   "docacc@5": 0.8,
+   "sec_per_query": 0.03
   },
   "hybrid+meta+xb": {
    "recall@1": 0.4,
@@ -144,7 +152,8 @@
    "precision@10": 0.09,
    "hit@10": 0.8,
    "mrr": 0.503,
-   "docacc@5": 0.82
+   "docacc@5": 0.82,
+   "sec_per_query": 0.06
   },
   "hybrid+meta+exp": {
    "recall@1": 0.4,
@@ -160,7 +169,76 @@
    "precision@10": 0.1,
    "hit@10": 0.9,
    "mrr": 0.522,
-   "docacc@5": 0.82
+   "docacc@5": 0.82,
+   "sec_per_query": 0.06
+  },
+  "dense+meta+rr": {
+   "recall@1": 0.15,
+   "precision@1": 0.2,
+   "hit@1": 0.2,
+   "recall@3": 0.4,
+   "precision@3": 0.167,
+   "hit@3": 0.4,
+   "recall@5": 0.5,
+   "precision@5": 0.12,
+   "hit@5": 0.5,
+   "recall@10": 0.5,
+   "precision@10": 0.06,
+   "hit@10": 0.5,
+   "mrr": 0.341,
+   "docacc@5": 0.8,
+   "sec_per_query": 3.84
+  },
+  "hybrid+meta+rr": {
+   "recall@1": 0.15,
+   "precision@1": 0.2,
+   "hit@1": 0.2,
+   "recall@3": 0.4,
+   "precision@3": 0.167,
+   "hit@3": 0.4,
+   "recall@5": 0.5,
+   "precision@5": 0.12,
+   "hit@5": 0.5,
+   "recall@10": 0.5,
+   "precision@10": 0.06,
+   "hit@10": 0.5,
+   "mrr": 0.333,
+   "docacc@5": 0.86,
+   "sec_per_query": 4.13
+  },
+  "dense+meta+rrb": {
+   "recall@1": 0.0,
+   "precision@1": 0.0,
+   "hit@1": 0.0,
+   "recall@3": 0.05,
+   "precision@3": 0.033,
+   "hit@3": 0.1,
+   "recall@5": 0.2,
+   "precision@5": 0.06,
+   "hit@5": 0.2,
+   "recall@10": 0.4,
+   "precision@10": 0.05,
+   "hit@10": 0.4,
+   "mrr": 0.102,
+   "docacc@5": 0.78,
+   "sec_per_query": 33.49
+  },
+  "hybrid+meta+rrb": {
+   "recall@1": 0.0,
+   "precision@1": 0.0,
+   "hit@1": 0.0,
+   "recall@3": 0.05,
+   "precision@3": 0.033,
+   "hit@3": 0.1,
+   "recall@5": 0.1,
+   "precision@5": 0.04,
+   "hit@5": 0.1,
+   "recall@10": 0.2,
+   "precision@10": 0.03,
+   "hit@10": 0.2,
+   "mrr": 0.082,
+   "docacc@5": 0.86,
+   "sec_per_query": 34.45
   }
  },
  "per_question": [
@@ -1792,6 +1870,658 @@
     "3M_2018_10K#p0057",
     "3M_2018_10K#p0038",
     "3M_2018_10K#p0045"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_00585",
+   "question": "How does Boeing's effective tax rate in FY2022 compare to FY2021?",
+   "evidence": [
+    "BOEING_2022_10K#p0054"
+   ],
+   "first_hit_rank": 14,
+   "top5": [
+    "BOEING_2022_10K#p0026",
+    "BOEING_2022_10K#p0023",
+    "BOEING_2022_10K#p0076",
+    "BOEING_2022_10K#p0078",
+    "BOEING_2022_10K#p0042"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_00684",
+   "question": "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company lik",
+   "evidence": [
+    "AMCOR_2023_10K#p0049"
+   ],
+   "first_hit_rank": 14,
+   "top5": [
+    "AMCOR_2023_10K#p0032",
+    "AMCOR_2023Q4_EARNINGS#p0001",
+    "AMCOR_2023Q4_EARNINGS#p0006",
+    "AMCOR_2023Q2_10Q#p0035",
+    "AMCOR_2023_10K#p0031"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_00799",
+   "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a finan",
+   "evidence": [
+    "AMCOR_2023_10K#p0051"
+   ],
+   "first_hit_rank": 67,
+   "top5": [
+    "AMCOR_2023Q2_10Q#p0038",
+    "AMCOR_2023Q4_EARNINGS#p0004",
+    "AMCOR_2023Q2_10Q#p0035",
+    "AMCOR_2023Q4_EARNINGS#p0001",
+    "AMCOR_2023Q4_EARNINGS#p0002"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_00941",
+   "question": "Which debt securities are registered to trade on a national securities exchange under 3M's name as of Q2 of 2023?",
+   "evidence": [
+    "3M_2023Q2_10Q#p0000"
+   ],
+   "first_hit_rank": 2,
+   "top5": [
+    "3M_2023Q2_10Q#p0069",
+    "3M_2023Q2_10Q#p0000",
+    "3M_2023Q2_10Q#p0084",
+    "3M_2023Q2_10Q#p0070",
+    "3M_2023Q2_10Q#p0090"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_01079",
+   "question": "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?",
+   "evidence": [
+    "AMCOR_2023_10K#p0063"
+   ],
+   "first_hit_rank": 1,
+   "top5": [
+    "AMCOR_2023_10K#p0063",
+    "AMCOR_2023Q2_10Q#p0031",
+    "AMCOR_2023_10K#p0108",
+    "AMCOR_2023_10K#p0101",
+    "AMCOR_2023Q4_EARNINGS#p0012"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_01290",
+   "question": "Who are the primary customers of Boeing as of FY2022?",
+   "evidence": [
+    "BOEING_2022_10K#p0007",
+    "BOEING_2022_10K#p0009",
+    "BOEING_2022_10K#p0013"
+   ],
+   "first_hit_rank": 53,
+   "top5": [
+    "BOEING_2022_10K#p0117",
+    "BOEING_2022_10K#p0113",
+    "BOEING_2022_10K#p0002",
+    "BOEING_2022_10K#p0022",
+    "BOEING_2022_10K#p0004"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_01319",
+   "question": "What is the quantity of restructuring costs directly outlined in AES Corporation's income statements for FY2022? If rest",
+   "evidence": [
+    "AES_2022_10K#p0131"
+   ],
+   "first_hit_rank": 5,
+   "top5": [
+    "AES_2022_10K#p0163",
+    "AES_2022_10K#p0201",
+    "AES_2022_10K#p0217",
+    "AES_2022_10K#p0180",
+    "AES_2022_10K#p0131"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_03031",
+   "question": "What is Lockheed Martin's FY2021 net working capital? Define net working capital as total current assets less total curr",
+   "evidence": [
+    "LOCKHEEDMARTIN_2021_10K#p0067"
+   ],
+   "first_hit_rank": 2,
+   "top5": [
+    "LOCKHEEDMARTIN_2021_10K#p0029",
+    "LOCKHEEDMARTIN_2021_10K#p0067",
+    "LOCKHEEDMARTIN_2021_10K#p0076",
+    "LOCKHEEDMARTIN_2021_10K#p0085",
+    "LOCKHEEDMARTIN_2021_10K#p0077"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_04254",
+   "question": "Basing your judgments off of the cash flow statement and the income statement, what is American Water Works's FY2021 una",
+   "evidence": [
+    "AMERICANWATERWORKS_2021_10K#p0085",
+    "AMERICANWATERWORKS_2021_10K#p0087"
+   ],
+   "first_hit_rank": 1,
+   "top5": [
+    "AMERICANWATERWORKS_2021_10K#p0087",
+    "AMERICANWATERWORKS_2021_10K#p0068",
+    "AMERICANWATERWORKS_2021_10K#p0085",
+    "AMERICANWATERWORKS_2021_10K#p0136",
+    "AMERICANWATERWORKS_2021_10K#p0086"
+   ]
+  },
+  {
+   "method": "dense+meta+rr",
+   "id": "financebench_id_04672",
+   "question": "Assume that you are a public equities analyst. Answer the following question by primarily using information that is show",
+   "evidence": [
+    "3M_2018_10K#p0057"
+   ],
+   "first_hit_rank": 29,
+   "top5": [
+    "3M_2018_10K#p0043",
+    "3M_2018_10K#p0051",
+    "3M_2018_10K#p0046",
+    "3M_2018_10K#p0038",
+    "3M_2018_10K#p0045"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_00585",
+   "question": "How does Boeing's effective tax rate in FY2022 compare to FY2021?",
+   "evidence": [
+    "BOEING_2022_10K#p0054"
+   ],
+   "first_hit_rank": 21,
+   "top5": [
+    "BOEING_2022_10K#p0026",
+    "BOEING_2022_10K#p0023",
+    "BOEING_2022_10K#p0076",
+    "BOEING_2022_10K#p0078",
+    "BOEING_2022_10K#p0042"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_00684",
+   "question": "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company lik",
+   "evidence": [
+    "AMCOR_2023_10K#p0049"
+   ],
+   "first_hit_rank": 17,
+   "top5": [
+    "AMCOR_2023_10K#p0059",
+    "AMCOR_2023_10K#p0057",
+    "AMCOR_2023_10K#p0032",
+    "AMCOR_2023Q4_EARNINGS#p0001",
+    "AMCOR_2023Q4_EARNINGS#p0006"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_00799",
+   "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a finan",
+   "evidence": [
+    "AMCOR_2023_10K#p0051"
+   ],
+   "first_hit_rank": null,
+   "top5": [
+    "AMCOR_2023Q4_EARNINGS#p0004",
+    "AMCOR_2023Q4_EARNINGS#p0006",
+    "AMCOR_2023_10K#p0093",
+    "AMCOR_2023_10K#p0097",
+    "AMCOR_2023Q2_10Q#p0019"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_00941",
+   "question": "Which debt securities are registered to trade on a national securities exchange under 3M's name as of Q2 of 2023?",
+   "evidence": [
+    "3M_2023Q2_10Q#p0000"
+   ],
+   "first_hit_rank": 2,
+   "top5": [
+    "3M_2023Q2_10Q#p0069",
+    "3M_2023Q2_10Q#p0000",
+    "3M_2023Q2_10Q#p0084",
+    "3M_2023Q2_10Q#p0070",
+    "3M_2023Q2_10Q#p0090"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_01079",
+   "question": "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?",
+   "evidence": [
+    "AMCOR_2023_10K#p0063"
+   ],
+   "first_hit_rank": 1,
+   "top5": [
+    "AMCOR_2023_10K#p0063",
+    "AMCOR_2023_10K#p0065",
+    "AMCOR_2023_10K#p0101",
+    "AMCOR_2023Q4_EARNINGS#p0001",
+    "AMCOR_2023Q4_EARNINGS#p0013"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_01290",
+   "question": "Who are the primary customers of Boeing as of FY2022?",
+   "evidence": [
+    "BOEING_2022_10K#p0007",
+    "BOEING_2022_10K#p0009",
+    "BOEING_2022_10K#p0013"
+   ],
+   "first_hit_rank": null,
+   "top5": [
+    "BOEING_2022_10K#p0045",
+    "BOEING_2022_10K#p0011",
+    "BOEING_2022_10K#p0117",
+    "BOEING_2022_10K#p0113",
+    "BOEING_2022_10K#p0002"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_01319",
+   "question": "What is the quantity of restructuring costs directly outlined in AES Corporation's income statements for FY2022? If rest",
+   "evidence": [
+    "AES_2022_10K#p0131"
+   ],
+   "first_hit_rank": 5,
+   "top5": [
+    "AES_2022_10K#p0201",
+    "AES_2022_10K#p0108",
+    "AES_2022_10K#p0217",
+    "AES_2022_10K#p0180",
+    "AES_2022_10K#p0131"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_03031",
+   "question": "What is Lockheed Martin's FY2021 net working capital? Define net working capital as total current assets less total curr",
+   "evidence": [
+    "LOCKHEEDMARTIN_2021_10K#p0067"
+   ],
+   "first_hit_rank": 2,
+   "top5": [
+    "LOCKHEEDMARTIN_2021_10K#p0029",
+    "LOCKHEEDMARTIN_2021_10K#p0067",
+    "LOCKHEEDMARTIN_2021_10K#p0076",
+    "LOCKHEEDMARTIN_2021_10K#p0085",
+    "LOCKHEEDMARTIN_2021_10K#p0077"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_04254",
+   "question": "Basing your judgments off of the cash flow statement and the income statement, what is American Water Works's FY2021 una",
+   "evidence": [
+    "AMERICANWATERWORKS_2021_10K#p0085",
+    "AMERICANWATERWORKS_2021_10K#p0087"
+   ],
+   "first_hit_rank": 1,
+   "top5": [
+    "AMERICANWATERWORKS_2021_10K#p0087",
+    "AMERICANWATERWORKS_2021_10K#p0068",
+    "AMERICANWATERWORKS_2021_10K#p0085",
+    "AMERICANWATERWORKS_2021_10K#p0136",
+    "AMERICANWATERWORKS_2021_10K#p0086"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rr",
+   "id": "financebench_id_04672",
+   "question": "Assume that you are a public equities analyst. Answer the following question by primarily using information that is show",
+   "evidence": [
+    "3M_2018_10K#p0057"
+   ],
+   "first_hit_rank": 53,
+   "top5": [
+    "3M_2018_10K#p0098",
+    "3M_2018_10K#p0105",
+    "3M_2018_10K#p0097",
+    "3M_2018_10K#p0096",
+    "3M_2018_10K#p0043"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_00585",
+   "question": "How does Boeing's effective tax rate in FY2022 compare to FY2021?",
+   "evidence": [
+    "BOEING_2022_10K#p0054"
+   ],
+   "first_hit_rank": 18,
+   "top5": [
+    "BOEING_2022_10K#p0026",
+    "BOEING_2022_10K#p0077",
+    "BOEING_2022_10K#p0023",
+    "BOEING_2022_10K#p0042",
+    "BOEING_2022_10K#p0078"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_00684",
+   "question": "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company lik",
+   "evidence": [
+    "AMCOR_2023_10K#p0049"
+   ],
+   "first_hit_rank": 17,
+   "top5": [
+    "AMCOR_2023Q4_EARNINGS#p0005",
+    "AMCOR_2023Q4_EARNINGS#p0001",
+    "AMCOR_2023_10K#p0031",
+    "AMCOR_2023Q4_EARNINGS#p0002",
+    "AMCOR_2023Q4_EARNINGS#p0000"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_00799",
+   "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a finan",
+   "evidence": [
+    "AMCOR_2023_10K#p0051"
+   ],
+   "first_hit_rank": 67,
+   "top5": [
+    "AMCOR_2023Q2_10Q#p0038",
+    "AMCOR_2023Q2_10Q#p0035",
+    "AMCOR_2023_10K#p0076",
+    "AMCOR_2023Q2_10Q#p0019",
+    "AMCOR_2023Q4_EARNINGS#p0002"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_00941",
+   "question": "Which debt securities are registered to trade on a national securities exchange under 3M's name as of Q2 of 2023?",
+   "evidence": [
+    "3M_2023Q2_10Q#p0000"
+   ],
+   "first_hit_rank": 5,
+   "top5": [
+    "3M_2023Q2_10Q#p0070",
+    "3M_2023Q2_10Q#p0069",
+    "3M_2023Q2_10Q#p0072",
+    "3M_2023Q2_10Q#p0004",
+    "3M_2023Q2_10Q#p0000"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_01079",
+   "question": "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?",
+   "evidence": [
+    "AMCOR_2023_10K#p0063"
+   ],
+   "first_hit_rank": 9,
+   "top5": [
+    "AMCOR_2023_10K#p0101",
+    "AMCOR_2023Q2_10Q#p0035",
+    "AMCOR_2023Q2_10Q#p0038",
+    "AMCOR_2023_10K#p0085",
+    "AMCOR_2023Q4_EARNINGS#p0012"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_01290",
+   "question": "Who are the primary customers of Boeing as of FY2022?",
+   "evidence": [
+    "BOEING_2022_10K#p0007",
+    "BOEING_2022_10K#p0009",
+    "BOEING_2022_10K#p0013"
+   ],
+   "first_hit_rank": 53,
+   "top5": [
+    "BOEING_2022_10K#p0058",
+    "BOEING_2022_10K#p0022",
+    "BOEING_2022_10K#p0113",
+    "BOEING_2022_10K#p0002",
+    "BOEING_2022_10K#p0127"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_01319",
+   "question": "What is the quantity of restructuring costs directly outlined in AES Corporation's income statements for FY2022? If rest",
+   "evidence": [
+    "AES_2022_10K#p0131"
+   ],
+   "first_hit_rank": 9,
+   "top5": [
+    "AES_2022_10K#p0083",
+    "AES_2022_10K#p0133",
+    "AES_2022_10K#p0201",
+    "AES_2022_10K#p0098",
+    "AES_2022_10K#p0182"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_03031",
+   "question": "What is Lockheed Martin's FY2021 net working capital? Define net working capital as total current assets less total curr",
+   "evidence": [
+    "LOCKHEEDMARTIN_2021_10K#p0067"
+   ],
+   "first_hit_rank": 12,
+   "top5": [
+    "LOCKHEEDMARTIN_2021_10K#p0029",
+    "LOCKHEEDMARTIN_2021_10K#p0048",
+    "LOCKHEEDMARTIN_2021_10K#p0049",
+    "LOCKHEEDMARTIN_2021_10K#p0098",
+    "LOCKHEEDMARTIN_2021_10K#p0038"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_04254",
+   "question": "Basing your judgments off of the cash flow statement and the income statement, what is American Water Works's FY2021 una",
+   "evidence": [
+    "AMERICANWATERWORKS_2021_10K#p0085",
+    "AMERICANWATERWORKS_2021_10K#p0087"
+   ],
+   "first_hit_rank": 3,
+   "top5": [
+    "AMERICANWATERWORKS_2021_10K#p0068",
+    "AMERICANWATERWORKS_2021_10K#p0136",
+    "AMERICANWATERWORKS_2021_10K#p0087",
+    "AMERICANWATERWORKS_2021_10K#p0066",
+    "AMERICANWATERWORKS_2021_10K#p0085"
+   ]
+  },
+  {
+   "method": "dense+meta+rrb",
+   "id": "financebench_id_04672",
+   "question": "Assume that you are a public equities analyst. Answer the following question by primarily using information that is show",
+   "evidence": [
+    "3M_2018_10K#p0057"
+   ],
+   "first_hit_rank": 29,
+   "top5": [
+    "3M_2018_10K#p0046",
+    "3M_2018_10K#p0045",
+    "3M_2018_10K#p0043",
+    "3M_2018_10K#p0025",
+    "3M_2018_10K#p0012"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_00585",
+   "question": "How does Boeing's effective tax rate in FY2022 compare to FY2021?",
+   "evidence": [
+    "BOEING_2022_10K#p0054"
+   ],
+   "first_hit_rank": 21,
+   "top5": [
+    "BOEING_2022_10K#p0026",
+    "BOEING_2022_10K#p0077",
+    "BOEING_2022_10K#p0023",
+    "BOEING_2022_10K#p0042",
+    "BOEING_2022_10K#p0078"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_00684",
+   "question": "Does AMCOR have an improving gross margin profile as of FY2023? If gross margin is not a useful metric for a company lik",
+   "evidence": [
+    "AMCOR_2023_10K#p0049"
+   ],
+   "first_hit_rank": 17,
+   "top5": [
+    "AMCOR_2023Q4_EARNINGS#p0005",
+    "AMCOR_2023Q4_EARNINGS#p0001",
+    "AMCOR_2023_10K#p0031",
+    "AMCOR_2023Q4_EARNINGS#p0002",
+    "AMCOR_2023Q2_10Q#p0039"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_00799",
+   "question": "Has AMCOR's quick ratio improved or declined between FY2023 and FY2022? If the quick ratio is not something that a finan",
+   "evidence": [
+    "AMCOR_2023_10K#p0051"
+   ],
+   "first_hit_rank": null,
+   "top5": [
+    "AMCOR_2023_10K#p0093",
+    "AMCOR_2023_10K#p0076",
+    "AMCOR_2023Q2_10Q#p0019",
+    "AMCOR_2023_10K#p0095",
+    "AMCOR_2023_10K#p0085"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_00941",
+   "question": "Which debt securities are registered to trade on a national securities exchange under 3M's name as of Q2 of 2023?",
+   "evidence": [
+    "3M_2023Q2_10Q#p0000"
+   ],
+   "first_hit_rank": 9,
+   "top5": [
+    "3M_2023Q2_10Q#p0070",
+    "3M_2023Q2_10Q#p0069",
+    "3M_2023Q2_10Q#p0026",
+    "3M_2023Q2_10Q#p0072",
+    "3M_2023Q2_10Q#p0001"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_01079",
+   "question": "What are major acquisitions that AMCOR has done in FY2023, FY2022 and FY2021?",
+   "evidence": [
+    "AMCOR_2023_10K#p0063"
+   ],
+   "first_hit_rank": 13,
+   "top5": [
+    "AMCOR_2023_10K#p0101",
+    "AMCOR_2023_10K#p0100",
+    "AMCOR_2023_10K#p0035",
+    "AMCOR_2023Q2_10Q#p0041",
+    "AMCOR_2023Q2_10Q#p0035"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_01290",
+   "question": "Who are the primary customers of Boeing as of FY2022?",
+   "evidence": [
+    "BOEING_2022_10K#p0007",
+    "BOEING_2022_10K#p0009",
+    "BOEING_2022_10K#p0013"
+   ],
+   "first_hit_rank": null,
+   "top5": [
+    "BOEING_2022_10K#p0011",
+    "BOEING_2022_10K#p0022",
+    "BOEING_2022_10K#p0113",
+    "BOEING_2022_10K#p0002",
+    "BOEING_2022_10K#p0029"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_01319",
+   "question": "What is the quantity of restructuring costs directly outlined in AES Corporation's income statements for FY2022? If rest",
+   "evidence": [
+    "AES_2022_10K#p0131"
+   ],
+   "first_hit_rank": 12,
+   "top5": [
+    "AES_2022_10K#p0083",
+    "AES_2022_10K#p0094",
+    "AES_2022_10K#p0085",
+    "AES_2022_10K#p0191",
+    "AES_2022_10K#p0201"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_03031",
+   "question": "What is Lockheed Martin's FY2021 net working capital? Define net working capital as total current assets less total curr",
+   "evidence": [
+    "LOCKHEEDMARTIN_2021_10K#p0067"
+   ],
+   "first_hit_rank": 11,
+   "top5": [
+    "LOCKHEEDMARTIN_2021_10K#p0029",
+    "LOCKHEEDMARTIN_2021_10K#p0048",
+    "LOCKHEEDMARTIN_2021_10K#p0049",
+    "LOCKHEEDMARTIN_2021_10K#p0038",
+    "LOCKHEEDMARTIN_2021_10K#p0085"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_04254",
+   "question": "Basing your judgments off of the cash flow statement and the income statement, what is American Water Works's FY2021 una",
+   "evidence": [
+    "AMERICANWATERWORKS_2021_10K#p0085",
+    "AMERICANWATERWORKS_2021_10K#p0087"
+   ],
+   "first_hit_rank": 3,
+   "top5": [
+    "AMERICANWATERWORKS_2021_10K#p0068",
+    "AMERICANWATERWORKS_2021_10K#p0136",
+    "AMERICANWATERWORKS_2021_10K#p0087",
+    "AMERICANWATERWORKS_2021_10K#p0066",
+    "AMERICANWATERWORKS_2021_10K#p0085"
+   ]
+  },
+  {
+   "method": "hybrid+meta+rrb",
+   "id": "financebench_id_04672",
+   "question": "Assume that you are a public equities analyst. Answer the following question by primarily using information that is show",
+   "evidence": [
+    "3M_2018_10K#p0057"
+   ],
+   "first_hit_rank": 53,
+   "top5": [
+    "3M_2018_10K#p0046",
+    "3M_2018_10K#p0043",
+    "3M_2018_10K#p0025",
+    "3M_2018_10K#p0064",
+    "3M_2018_10K#p0048"
    ]
   }
  ]

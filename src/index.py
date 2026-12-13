@@ -9,7 +9,7 @@ Piece record fields
   text       header + a <=400-token window of the page text (64 tokens overlap)
   n_tokens   window length in bge-small tokens
 
-Why pieces: median page = 704 tokens and 73% of pages exceed bge-small's 512-token limit,
+Why pieces: median page = 704 tokens and 72% of pages (1,852 of 2,555) exceed bge-small's 512-token limit,
 so embedding whole pages would silently drop their second half. Pieces cover every token.
 """
 from __future__ import annotations

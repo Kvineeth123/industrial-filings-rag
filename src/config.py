@@ -24,7 +24,12 @@ DEV_FRACTION = 0.3
 # Embedding model. bge-small accepts at most 512 tokens per input, so chunks
 # must stay below that once the [CLS]/[SEP] special tokens are added.
 EMBED_MODEL = "BAAI/bge-small-en-v1.5"
-RERANK_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+# Cross-encoder re-rankers, chosen by the method flag: "+rr" (small) or "+rrb" (base).
+RERANK_MODELS = {
+    "rr": "cross-encoder/ms-marco-MiniLM-L6-v2",   # 22.7M params, 91 MB, Apache-2.0
+    "rrb": "BAAI/bge-reranker-base",               # 278M params, 1.1 GB, MIT
+}
+RERANK_DEPTH = 20   # candidate pages the first-stage retriever hands to the re-ranker
 
 # Fixed-size chunker: window and overlap measured in embedding-model tokens.
 FIXED_CHUNK_TOKENS = 448
