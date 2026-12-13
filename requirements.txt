@@ -1,0 +1,13 @@
+# Python 3.12.10. Direct dependencies pinned; full resolved set in requirements-lock.txt
+pymupdf==2.2
+rank-bm25==0.2.2
+# faiss-cpu 1.16.1 and scikit-learn 1.10.0 were blocked by Windows Application Control on the
+# dev machine; these older releases load and work (smoke-tested).
+faiss-cpu==1.9.0.post1
+scikit-learn==1.6.1
+sentence-transformers==6.3.0
+transformers==5.27.1
+torch==2.15.0
+anthropic==2.20.0
+pandas==3.1.2
+numpy==2.5.5
