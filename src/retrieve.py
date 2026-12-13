@@ -15,7 +15,10 @@ All return a ranked list of (page_id, score). Records stay one per page.
           latest year mentioned, when such filings exist. FAISS stores vectors only, so the
           filter maps filings -> piece row ids and passes them to FAISS as an ID selector.
 
-Method names: "bm25", "dense", "hybrid", and the same with "+meta", e.g. "hybrid+meta".
+  +exp   Metric expansion (src/metrics.py): add the statement and line-item terms behind any
+          metric the question names, to both queries.  +xb: to the BM25 query only.
+
+Method names: base ("bm25", "dense", "hybrid") plus flags, e.g. "hybrid+meta+xb".
 """
 from __future__ import annotations
 
@@ -28,6 +31,7 @@ from rank_bm25 import BM25Okapi
 from sentence_transformers import SentenceTransformer
 
 from src import config
+from src.metrics import expand
 
 STOP = set("""a an and are as at be by for from has have in is it its of on or that the
 this to was were what which with how does do did if then than""".split())
@@ -88,16 +92,16 @@ class Retriever:
         return cands
 
     # ---- retrievers -------------------------------------------------------------------
-    def search_bm25(self, query: str, k: int, allowed: set[str] | None = None):
-        scores = self.bm25.get_scores(bm25_tokens(normalize_query(query)))
+    def search_bm25(self, query: str, k: int, allowed: set[str] | None = None, extra: str = ""):
+        scores = self.bm25.get_scores(bm25_tokens(normalize_query(query) + " " + extra))
         if allowed is not None:
             mask = np.array([p["pdf_id"] in allowed for p in self.pages])
             scores = np.where(mask, scores, -np.inf)
         top = np.argsort(-scores)[:k]
         return [(self.page_ids[i], float(scores[i])) for i in top if np.isfinite(scores[i])]
 
-    def search_dense(self, query: str, k: int, allowed: set[str] | None = None):
-        q = self.model.encode([config.QUERY_INSTRUCTION + normalize_query(query)],
+    def search_dense(self, query: str, k: int, allowed: set[str] | None = None, extra: str = ""):
+        q = self.model.encode([config.QUERY_INSTRUCTION + normalize_query(query) + " " + extra],
                               normalize_embeddings=True).astype("float32")
         params = None
         if allowed is not None:
@@ -114,15 +118,25 @@ class Retriever:
                 best[pid] = float(s)
         return sorted(best.items(), key=lambda x: -x[1])[:k]
 
-    def search_hybrid(self, query: str, k: int, allowed: set[str] | None = None, depth: int = 100):
+    def search_hybrid(self, query: str, k: int, allowed: set[str] | None = None,
+                      bm25_extra: str = "", dense_extra: str = "", depth: int = 100):
         fused: dict[str, float] = {}
-        for ranked in (self.search_bm25(query, depth, allowed), self.search_dense(query, depth, allowed)):
+        for ranked in (self.search_bm25(query, depth, allowed, bm25_extra),
+                       self.search_dense(query, depth, allowed, dense_extra)):
             for rank, (pid, _) in enumerate(ranked, start=1):
                 fused[pid] = fused.get(pid, 0.0) + 1.0 / (config.RRF_K + rank)
         return sorted(fused.items(), key=lambda x: -x[1])[:k]
 
     def search(self, method: str, query: str, k: int):
-        base, _, flag = method.partition("+")
-        allowed = self.allowed_filings(query) if flag == "meta" else None
-        fn = {"bm25": self.search_bm25, "dense": self.search_dense, "hybrid": self.search_hybrid}[base]
-        return fn(query, k, allowed)
+        """method = base + optional flags, e.g. "hybrid+meta+xb".
+        meta: metadata filter.  exp: metric expansion on both queries.  xb: on BM25 only."""
+        base, *flags = method.split("+")
+        allowed = self.allowed_filings(query) if "meta" in flags else None
+        terms = expand(query) if ("exp" in flags or "xb" in flags) else ""
+        bm25_extra = terms
+        dense_extra = terms if "exp" in flags else ""
+        if base == "bm25":
+            return self.search_bm25(query, k, allowed, bm25_extra)
+        if base == "dense":
+            return self.search_dense(query, k, allowed, dense_extra)
+        return self.search_hybrid(query, k, allowed, bm25_extra, dense_extra)

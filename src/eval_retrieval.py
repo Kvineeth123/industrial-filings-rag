@@ -21,7 +21,8 @@ import json
 from src import config
 from src.retrieve import Retriever
 
-METHODS = ["bm25", "dense", "hybrid", "bm25+meta", "dense+meta", "hybrid+meta"]
+METHODS = ["bm25", "dense", "hybrid", "bm25+meta", "dense+meta", "hybrid+meta",
+           "bm25+meta+xb", "dense+meta+exp", "hybrid+meta+xb", "hybrid+meta+exp"]
 
 
 def main() -> None:
@@ -57,9 +58,9 @@ def main() -> None:
                                "per_question": per_q}, indent=1), encoding="utf-8")
     cols = ["recall@1", "recall@5", "recall@10", "precision@5", "hit@5", "mrr", "docacc@5"]
     print(f"split={split}  questions={len(qs)}")
-    print(f"{'method':12}" + "".join(f"{c:>13}" for c in cols))
+    print(f"{'method':16}" + "".join(f"{c:>13}" for c in cols))
     for m in METHODS:
-        print(f"{m:12}" + "".join(f"{summary[m][c]:>13.3f}" for c in cols))
+        print(f"{m:16}" + "".join(f"{summary[m][c]:>13.3f}" for c in cols))
     print(f"-> {out}")
 
 
