@@ -37,8 +37,26 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m src.build_eval   # questions + document list
 .\.venv\Scripts\python.exe -m src.download     # 17 PDFs, ~34 MB
-.\.venv\Scripts\python.exe -m src.ingest       # chunks with both strategies
+.\.venv\Scripts\python.exe -m src.pages        # one record per page (2,555 pages)
+.\.venv\Scripts\python.exe -m src.summarize --limit 20   # trial run; needs Claude API credentials
+.\.venv\Scripts\python.exe -m src.summarize    # all pages (resumable)
+.\.venv\Scripts\python.exe -m src.ingest       # baseline: fixed-size and heading-aware chunks
 ```
+
+Claude API credentials: `ant auth login`, or set `ANTHROPIC_API_KEY`.
+
+## Ingestion design (page-level)
+- **One record per PDF page.** FinanceBench marks evidence by page, so Recall@k is an exact
+  page match; a filing page is also a natural unit (one statement per page).
+- **Text:** PyMuPDF text layer. 18 of 2,555 pages have no text layer (scanned exhibits); none
+  are evidence pages. They are summarized from the page image instead of OCR.
+- **Why not embed raw pages:** median page = 704 tokens; 73% of pages exceed bge-small's
+  512-token input limit and would be silently truncated.
+- **Dense search** runs on `header + summary`; **BM25** runs on the raw page text (exact
+  figures and line items); results are fused with reciprocal rank fusion (RRF).
+- **Summaries** use a sliding window: end of page x-1, all of page x, start of page x+1, with
+  the model told to summarize only page x. Table-like pages (309) and text-less pages (18)
+  also send the page image, because text extraction flattens table layout.
 
 ## Repository layout
 - `src/` pipeline code: `config.py` settings, `build_eval.py` question set, `download.py` PDFs,
