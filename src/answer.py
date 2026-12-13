@@ -20,9 +20,9 @@ import argparse
 import json
 import re
 import time
-import urllib.request
 
 from src import config
+from src.llm import DEFAULTS, chat
 from src.retrieve import Retriever
 
 SYSTEM = (
@@ -41,35 +41,24 @@ def build_prompt(question: str, pages: list[dict]) -> str:
     return "Filing pages:\n\n" + "\n\n---\n\n".join(blocks) + f"\n\nQuestion: {question}"
 
 
-def ollama_chat(prompt: str) -> dict:
-    """Native /api/chat. No "think" field: the model is non-thinking (judge review)."""
-    body = json.dumps({
-        "model": config.GEN_MODEL, "stream": False,
-        "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}],
-        "options": {"num_ctx": config.GEN_NUM_CTX, "temperature": 0, "seed": config.SEED,
-                    "num_predict": config.GEN_MAX_TOKENS},
-    }).encode("utf-8")
-    req = urllib.request.Request(f"{config.OLLAMA_URL}/api/chat", data=body,
-                                 headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
-        return json.load(r)
-
-
-def answer_one(r: Retriever, question: str) -> dict:
-    hits = r.search(config.GEN_RETRIEVER, question, config.GEN_TOP_K)
+def answer_one(r: Retriever, question: str, provider: str = "ollama", model: str | None = None,
+               base_url: str | None = None, api_key: str | None = None,
+               top_k: int = config.GEN_TOP_K, method: str = config.GEN_RETRIEVER) -> dict:
+    """Retrieve pages, ask the chosen LLM, and check its citations."""
+    hits = r.search(method, question, top_k)
     by_id = {p["page_id"]: p for p in r.pages}
     pages = [by_id[pid] for pid, _ in hits]
     t = time.perf_counter()
-    resp = ollama_chat(build_prompt(question, pages))
-    text = resp["message"]["content"].strip()
+    resp = chat(SYSTEM, build_prompt(question, pages), provider, model, base_url, api_key)
     secs = time.perf_counter() - t
+    text = resp["text"]
     retrieved = [p["page_id"] for p in pages]
     cited = sorted(set(CITE.findall(text)))
-    return {"retrieved": retrieved, "answer": text, "cited": cited,
-            "cited_not_retrieved": [c for c in cited if c not in retrieved],
-            "not_found": text.upper().startswith("NOT FOUND"),
-            "seconds": round(secs, 1), "prompt_tokens": resp.get("prompt_eval_count"),
-            "output_tokens": resp.get("eval_count"), "model": config.GEN_MODEL}
+    return {"retrieved": retrieved, "scores": [round(s, 4) for _, s in hits], "answer": text,
+            "cited": cited, "cited_not_retrieved": [c for c in cited if c not in retrieved],
+            "not_found": text.upper().startswith("NOT FOUND"), "seconds": round(secs, 1),
+            "prompt_tokens": resp["prompt_tokens"], "output_tokens": resp["output_tokens"],
+            "model": model or DEFAULTS[provider]["model"], "provider": provider}
 
 
 def main() -> None:

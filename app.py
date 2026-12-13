@@ -1,0 +1,103 @@
+"""Local web UI for the filing Q&A RAG flow, with bring-your-own-model.
+
+Run:  .\\.venv\\Scripts\\python.exe app.py     then open http://127.0.0.1:7860
+Needs the index built (python -m src.pages, python -m src.index) and, for the default
+model, Ollama running with `ollama pull qwen3:4b-instruct-2507-q4_K_M`.
+API keys typed into the UI are used for that request only and never saved.
+"""
+from __future__ import annotations
+
+import re
+
+import gradio as gr
+
+from src import config
+from src.answer import CITE, answer_one
+from src.llm import DEFAULTS, PROVIDERS
+from src.retrieve import Retriever
+
+print("Loading index and embedding model ...", flush=True)
+R = Retriever()
+PAGES = {p["page_id"]: p for p in R.pages}
+FILE_ROUTE = "/gradio_api/file=" if int(gr.__version__.split(".")[0]) >= 5 else "/file="
+
+EXAMPLES = [
+    "What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response "
+    "to the question by relying on the details shown in the cash flow statement.",
+    "Is Boeing's business subject to cyclicality?",
+    "What is Lockheed Martin's 2 year total revenue CAGR from FY2020 to FY2022 (in units of "
+    "percents and round to one decimal place)?",
+    "Who are the primary customers of Boeing as of FY2022?",
+    "What was Tesla's total revenue in FY2022?",  # out of scope: not in the corpus
+]
+
+
+def pdf_link(page_id: str) -> str:
+    p = PAGES[page_id]
+    path = (config.RAW_DIR / p["pdf_file"]).as_posix()
+    return f"[{page_id}]({FILE_ROUTE}{path}#page={p['page_number']})"
+
+
+def ask(question, provider, model, base_url, api_key, top_k, method):
+    if not question.strip():
+        return "Type a question.", [], ""
+    try:
+        rec = answer_one(R, question, provider, model or None, base_url or None,
+                         api_key or None, int(top_k), method)
+    except Exception as e:  # show connection or auth problems in the UI instead of crashing
+        return f"**Model call failed:** `{type(e).__name__}: {e}`", [], ""
+    answer = CITE.sub(lambda m: pdf_link(m.group(1)) if m.group(1) in PAGES else m.group(0),
+                      rec["answer"])
+    flags = []
+    if rec["cited_not_retrieved"]:
+        flags.append(f"cites pages it was not given: {rec['cited_not_retrieved']}")
+    if not rec["cited"] and not rec["not_found"]:
+        flags.append("answer has no citations")
+    meta = (f"\n\n---\n*{rec['provider']} · {rec['model']} · {rec['seconds']} s · "
+            f"{rec['prompt_tokens']} prompt / {rec['output_tokens']} output tokens*")
+    warn = ("\n\n**Check:** " + "; ".join(flags)) if flags else ""
+    rows = [[i + 1, pid, PAGES[pid]["company"], PAGES[pid]["doc_type"], PAGES[pid]["fiscal_period"],
+             PAGES[pid]["page_number"], score, "yes" if pid in rec["cited"] else ""]
+            for i, (pid, score) in enumerate(zip(rec["retrieved"], rec["scores"]))]
+    texts = "\n\n".join(f"### {pdf_link(pid)}\n```\n{PAGES[pid]['text'][:3000]}\n```"
+                        for pid in rec["retrieved"])
+    return answer + warn + meta, rows, texts
+
+
+def on_provider(provider):
+    d = DEFAULTS[provider]
+    return gr.update(value=d["model"]), gr.update(value=d["base_url"], visible=provider != "anthropic")
+
+
+with gr.Blocks(title="Filing Q&A (RAG)") as demo:
+    gr.Markdown("# Filing Q&A: hybrid RAG with page citations\n"
+                "Ask about 3M, Boeing, Lockheed Martin, Amcor, AES or American Water Works filings "
+                "(FinanceBench subset). Answers cite the exact filing page; click a citation to open it.")
+    with gr.Row():
+        with gr.Column(scale=3):
+            q = gr.Textbox(label="Question", lines=3)
+            go = gr.Button("Answer", variant="primary")
+            gr.Examples(EXAMPLES, inputs=q)
+        with gr.Column(scale=2):
+            provider = gr.Dropdown(PROVIDERS, value="ollama", label="LLM provider")
+            model = gr.Textbox(value=DEFAULTS["ollama"]["model"], label="Model")
+            base_url = gr.Textbox(value=DEFAULTS["ollama"]["base_url"], label="Base URL")
+            api_key = gr.Textbox(label="API key (not saved; blank for local models)", type="password")
+            with gr.Accordion("Retrieval settings", open=False):
+                top_k = gr.Slider(1, 10, value=config.GEN_TOP_K, step=1, label="Pages given to the model")
+                method = gr.Dropdown(["hybrid+meta+exp", "hybrid+meta", "hybrid", "dense", "bm25"],
+                                     value=config.GEN_RETRIEVER, label="Retriever")
+    out = gr.Markdown(label="Answer")
+    table = gr.Dataframe(headers=["rank", "page_id", "company", "type", "period", "page", "score", "cited"],
+                         label="Retrieved pages", interactive=False)
+    with gr.Accordion("Retrieved page text", open=False):
+        texts = gr.Markdown()
+    provider.change(on_provider, provider, [model, base_url])
+    inputs = [q, provider, model, base_url, api_key, top_k, method]
+    go.click(ask, inputs, [out, table, texts])
+    q.submit(ask, inputs, [out, table, texts])
+
+if __name__ == "__main__":
+    # run_history=False: Gradio 6 otherwise saves every run's inputs (including a typed API
+    # key) in the browser's localStorage. Off = nothing recorded, old runs deleted.
+    demo.launch(server_name="127.0.0.1", allowed_paths=[str(config.RAW_DIR)], run_history=False)
