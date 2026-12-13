@@ -60,10 +60,12 @@ EVAL_KS = (1, 3, 5, 10)
 
 # Answer generation: a local open model served by Ollama (free, runs on-premises).
 OLLAMA_URL = "http://localhost:11434"
-GEN_MODEL = "qwen3:4b"   # 4B parameters, 4-bit quantized, 2.5 GB; fits a 4 GB GPU
+# Qwen3-4B-Instruct-2507, 4-bit (Q4_K_M), 2.5 GB, Apache-2.0. Non-thinking build: the default
+# "qwen3:4b" tag is the thinking-only 2507 build, which ignores think:false and /no_think.
+GEN_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
+GEN_MAX_TOKENS = 600     # hard cap on output tokens, so a runaway answer cannot loop for minutes
 GEN_TOP_K = 5            # retrieved pages given to the model
 GEN_RETRIEVER = "hybrid+meta"  # chosen on dev retrieval results
-GEN_NUM_CTX = 8192       # context window in tokens: 5 pages x ~700 tokens + prompt + answer
-GEN_THINK = False        # step-by-step "thinking" mode; set after timing both on dev
+GEN_NUM_CTX = 8192       # 5 pages x ~700 tokens (up to ~6,000) + prompt + 600-token answer
 
 SEED = 42
