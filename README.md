@@ -126,13 +126,22 @@ A query then touches no disk except to read the PDF when you click a citation.
 
 ## How it works, step by step
 
+Each box is labelled with the step that explains it below. "Step 3" is a step number, not a
+count.
+
 ```
-PDF ──► 1 page records ──► 2 pieces (≤400 tokens) ──► 3 embeddings + FAISS
-                                     │
-question ─► 6 metadata filter ─► 7 metric expansion ─┬─► 4 dense search ─┐
-                                                    └─► 5 BM25 ─────────┴─► fusion ─► 8 re-rank (optional) ─► top 5 pages
-                                                                                │
-                                              9 local LLM with citation rules ◄─┘ ─► 10 checks
+BUILD THE INDEX (once; Step 11 updates it when a filing is added or changed)
+
+  PDF files ──► [Step 1] page records ──► [Step 2] pieces of ≤400 tokens ──► [Step 3] embeddings in FAISS
+                (pages.jsonl)              (pieces.jsonl)                     (dense.faiss)
+
+ANSWER A QUESTION (every time)
+
+  question ──► [Step 6] metadata filter ──► [Step 7] metric expansion ──┬──► [Step 4] dense search ──┐
+               (which filings to search)    (add the filing's wording)  │                            ├──► [Steps 4–5] fusion (RRF)
+                                                                        └──► [Step 5] BM25 search ───┘           │
+                                                                                                                 ▼
+  [Step 10] checks ◄── [Step 9] local LLM answers with citations ◄── top 5 pages ◄── [Step 8] re-rank (optional)
 ```
 
 ### 1. One record per PDF page (`src/pages.py`)
