@@ -22,7 +22,7 @@ import re
 import time
 
 from src import config
-from src.llm import DEFAULTS, chat
+from src.llm import DEFAULTS, chat, chat_stream
 from src.retrieve import Retriever
 
 # v1: the original free-text prompt. Kept to reproduce results/answers_all.jsonl.
@@ -100,12 +100,48 @@ def answer_one(r: Retriever, question: str, provider: str = "ollama", model: str
                top_k: int = config.GEN_TOP_K, method: str = config.GEN_RETRIEVER,
                prompt: str = "v1") -> dict:
     """Retrieve pages, ask the chosen LLM, and check its citations."""
-    hits = r.search(method, question, top_k)
-    by_id = {p["page_id"]: p for p in r.pages}
-    pages = [by_id[pid] for pid, _ in hits]
+    hits, pages = retrieve(r, question, top_k, method)
     t = time.perf_counter()
     resp = chat(PROMPTS[prompt], build_prompt(question, pages), provider, model, base_url, api_key)
-    secs = time.perf_counter() - t
+    return make_record(resp, hits, pages, time.perf_counter() - t, prompt, provider, model)
+
+
+def answer_one_stream(r: Retriever, question: str, provider: str = "ollama", model: str | None = None,
+                      base_url: str | None = None, api_key: str | None = None,
+                      top_k: int = config.GEN_TOP_K, method: str = config.GEN_RETRIEVER,
+                      prompt: str = "v1"):
+    """answer_one(), streamed, for the UI. Yields, in order:
+    ("retrieved", hits)       as soon as the search is done, before the model starts;
+    ("partial", text so far)  each time the model writes more;
+    ("done", record)          the same record answer_one() returns, plus first_token_seconds.
+    """
+    hits, pages = retrieve(r, question, top_k, method)
+    yield "retrieved", hits
+    t = time.perf_counter()
+    first = None
+    so_far = ""
+    for kind, value in chat_stream(PROMPTS[prompt], build_prompt(question, pages),
+                                   provider, model, base_url, api_key):
+        if kind == "delta":
+            if first is None:
+                first = time.perf_counter() - t
+            so_far += value
+            yield "partial", so_far
+        else:
+            rec = make_record(value, hits, pages, time.perf_counter() - t, prompt, provider, model)
+            rec["first_token_seconds"] = round(first, 1) if first is not None else None
+            yield "done", rec
+
+
+def retrieve(r: Retriever, question: str, top_k: int, method: str):
+    hits = r.search(method, question, top_k)
+    by_id = {p["page_id"]: p for p in r.pages}
+    return hits, [by_id[pid] for pid, _ in hits]
+
+
+def make_record(resp: dict, hits, pages, secs: float, prompt: str, provider: str,
+                model: str | None) -> dict:
+    """Check the reply's citations and format; the fields every output file and the UI use."""
     text = resp["text"]
     retrieved = [p["page_id"] for p in pages]
     cited = sorted(set(CITE.findall(text)))

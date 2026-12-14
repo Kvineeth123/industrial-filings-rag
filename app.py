@@ -12,7 +12,7 @@ import re
 import gradio as gr
 
 from src import config
-from src.answer import CITE, answer_one
+from src.answer import CITE, answer_one_stream
 from src.llm import DEFAULTS, PROVIDERS
 from src.retrieve import Retriever, parse_query
 
@@ -38,19 +38,48 @@ def pdf_link(page_id: str) -> str:
     return f"[{page_id}]({FILE_ROUTE}{path}#page={p['page_number']})"
 
 
-def ask(question, provider, model, base_url, api_key, top_k, method):
-    if not question.strip():
-        return "Type a question.", [], ""
-    try:
-        rec = answer_one(R, question, provider, model or None, base_url or None,
-                         api_key or None, int(top_k), method)
-    except Exception as e:  # show connection or auth problems in the UI instead of crashing
-        return f"**Model call failed:** `{type(e).__name__}: {e}`", [], ""
-    answer = CITE.sub(lambda m: pdf_link(m.group(1)) if m.group(1) in PAGES else m.group(0),
-                      rec["answer"])
-    # v2 replies are labelled lines; bold the labels and keep the line breaks in Markdown.
+def render(text: str) -> str:
+    """Model text -> Markdown: citations become PDF links, v2 labels bold, line breaks kept."""
+    answer = CITE.sub(lambda m: pdf_link(m.group(1)) if m.group(1) in PAGES else m.group(0), text)
     answer = re.sub(r"^\s*\**(STATUS|ANSWER|EVIDENCE|CALCULATION|MISSING)\**\s*:\**",
-                    r"**\1:**", answer, flags=re.M).replace("\n", "  \n")
+                    r"**\1:**", answer, flags=re.M)
+    return answer.replace("\n", "  \n")
+
+
+def page_rows(hits, cited=()):
+    return [[i + 1, pid, PAGES[pid]["company"], PAGES[pid]["doc_type"], PAGES[pid]["fiscal_period"],
+             PAGES[pid]["page_number"], round(score, 4), "yes" if pid in cited else ""]
+            for i, (pid, score) in enumerate(hits)]
+
+
+def page_texts(hits):
+    return "\n\n".join(f"### {pdf_link(pid)}\n```\n{PAGES[pid]['text'][:3000]}\n```"
+                        for pid, _ in hits)
+
+
+def ask(question, provider, model, base_url, api_key, top_k, method):
+    """A generator: Gradio shows each yield at once, so the answer appears as it is written.
+    1. search (about a second) -> the retrieved pages show while the model is still reading;
+    2. each new piece of model text -> the answer so far;
+    3. the end -> the full answer with checks and timings."""
+    if not question.strip():
+        yield "Type a question.", [], ""
+        return
+    hits, rows, texts = [], [], ""
+    try:
+        for kind, value in answer_one_stream(R, question, provider, model or None, base_url or None,
+                                             api_key or None, int(top_k), method):
+            if kind == "retrieved":
+                hits = value
+                rows, texts = page_rows(hits), page_texts(hits)
+                yield "*Pages found. The model is reading them; the answer starts below shortly ...*", rows, texts
+            elif kind == "partial":
+                yield render(value) + " \u258c", rows, texts  # block cursor while still writing
+            else:
+                rec = value
+    except Exception as e:  # show connection or auth problems in the UI instead of crashing
+        yield f"**Model call failed:** `{type(e).__name__}: {e}`", rows, texts
+        return
     flags = []
     if rec.get("status") == "PARTIAL":
         flags.append("PARTIAL answer: the model says something is missing (read MISSING); "
@@ -65,7 +94,9 @@ def ask(question, provider, model, base_url, api_key, top_k, method):
         flags.append(f"cites pages it was not given: {rec['cited_not_retrieved']}")
     if not rec["cited"] and not rec["not_found"]:
         flags.append("answer has no citations")
-    meta = (f"\n\n---\n*{rec['provider']} · {rec['model']} · {rec['seconds']} s · "
+    first = rec.get("first_token_seconds")
+    meta = (f"\n\n---\n*{rec['provider']} · {rec['model']} · first words after {first} s · "
+            f"full answer after {rec['seconds']} s · "
             f"{rec['prompt_tokens']} prompt / {rec['output_tokens']} output tokens*")
     warn = ("\n\n**Check:** " + "; ".join(flags)) if flags else ""
     # Query analysis, shown so an ambiguous or out-of-scope question is visible as such.
@@ -76,12 +107,7 @@ def ask(question, provider, model, base_url, api_key, top_k, method):
     elif year is None:
         warn += (f"\n\n**Note:** no year in the question, so all {', '.join(sorted(named))} "
                  "filings were searched. Add a year (e.g. FY2022) for a precise answer.")
-    rows = [[i + 1, pid, PAGES[pid]["company"], PAGES[pid]["doc_type"], PAGES[pid]["fiscal_period"],
-             PAGES[pid]["page_number"], score, "yes" if pid in rec["cited"] else ""]
-            for i, (pid, score) in enumerate(zip(rec["retrieved"], rec["scores"]))]
-    texts = "\n\n".join(f"### {pdf_link(pid)}\n```\n{PAGES[pid]['text'][:3000]}\n```"
-                        for pid in rec["retrieved"])
-    return answer + warn + meta, rows, texts
+    yield render(rec["answer"]) + warn + meta, page_rows(hits, rec["cited"]), texts
 
 
 def on_provider(provider):

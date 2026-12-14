@@ -307,6 +307,11 @@ A re-ranker fine-tuned on financial tables is the next thing to try.
   (4-bit quantized `q4_K_M` build: weights stored in about 4 bits each) in Ollama.
 - Temperature is 0 with seed 42, the context window is 8,192 tokens and output is capped at
   600 tokens. The prompt averages 4.9k tokens.
+- Temperature 0 does not make runs exactly repeatable. Re-asking the 3M capex question on
+  14 Dec 2026, with the same 5 pages and the same 5,351-token prompt, gave $1,577 million citing
+  p0059 as before, but in different wording (156 output tokens, against 199 in the saved run).
+  A likely cause is small numeric differences in how the arithmetic runs on the hardware, which can change which
+  word is most likely. The saved files in `results/` are the record of the reported run.
 
 **The prompt.** Each call sends a system message and a user message.
 
@@ -563,6 +568,32 @@ panel:
 | `ollama` (default) | Base URL `http://localhost:11434` and a pulled model name | `qwen3:4b-instruct-2507-q4_K_M`, `llama3.2:3b` |
 | `openai` | Any OpenAI-compatible base URL, a model, and a key if needed | LM Studio, llama.cpp server, vLLM, OpenAI, Groq, Ollama `/v1` |
 | `anthropic` | A model and an API key (or `ant auth login`) | `claude-opus-5-5` |
+
+**Streaming (lower perceived latency).** The answer appears word by word as the model writes it,
+instead of all at once at the end. Streaming does not make the answer finish sooner; it shortens
+the wait before you see something. What the UI shows, in order (`ask()` in `app.py` is a
+generator, and Gradio displays each value it yields):
+
+1. The retrieved pages, as soon as search finishes (0.23 s for the 3M capex question).
+2. The answer, growing as the model writes it, with a cursor (▌) at the end.
+3. The full answer with its checks, and two timings: when the first words appeared and when the
+   answer finished.
+
+Measured on this laptop for the 3M capex question (5,351 prompt tokens, 156 output tokens):
+
+| | Seconds |
+|---|---|
+| Pages shown | 0.23 |
+| First words of the answer | 60.5 |
+| Full answer | 112.9 |
+
+So the reader sees the answer start after about half the total time. The first 60 seconds are mostly the
+model reading the 5,351-token prompt before it can write a word, which is why sending it less text
+is the next latency fix. A streamed answer is the same text as an unstreamed one: the same
+question asked both ways in a row gave identical text. All three providers stream: Ollama
+(`"stream": true`, one JSON object per line), OpenAI-compatible servers (server-sent events) and
+Anthropic (`client.messages.stream`). The scripts in `src/answer.py` still use the plain,
+unstreamed call, because nobody watches a batch run.
 
 API keys are used only for the request. They are never written to disk, and Gradio's in-browser
 run history is turned off (`run_history=False`), so inputs are not stored in the browser either.
