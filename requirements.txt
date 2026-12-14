@@ -12,3 +12,4 @@ anthropic==2.20.0
 pandas==3.1.2
 gradio==6.33.0
 numpy==2.5.5
+regex==2025.11.3  # transformers needs >=2025.10.22; the 2026.12.10 build was blocked by Windows Application Control on the dev machine

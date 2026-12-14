@@ -1,6 +1,6 @@
 """Answer evaluation: deterministic checks, no LLM judge (the local GPU is busy generating).
 
-Run:  python -m src.eval_answers [--file results/answers_all.jsonl]
+Run:  python -m src.eval_answers [--file results/answers_all.jsonl] [--out results/answer_eval.json]
 Writes results/answer_eval.json and prints a per-split summary.
 
 Per answer:
@@ -23,6 +23,7 @@ import re
 
 from src import config
 
+MALFORMED = re.compile(r"\[[^\]]*#p\d{4}#[^\]]*\]")  # two page IDs in one bracket (same as answer.py)
 NUM = re.compile(r"-?\(?\$?\d[\d,]*\.?\d*\)?%?")
 
 
@@ -57,6 +58,7 @@ def numeric_correct(answer: str, reference: str) -> bool | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", default=str(config.RESULTS_DIR / "answers_all.jsonl"))
+    ap.add_argument("--out", default=str(config.RESULTS_DIR / "answer_eval.json"))
     a = ap.parse_args()
     answers = [json.loads(l) for l in open(a.file, encoding="utf-8")]
     qs = {json.loads(l)["id"]: json.loads(l) for l in (config.EVAL_DIR / "questions.jsonl").open(encoding="utf-8")}
@@ -76,6 +78,10 @@ def main() -> None:
             "id": ans["id"], "split": q["split"], "question_type": q["question_type"],
             "retrieval_hit": bool(gold & set(ans["retrieved"])),
             "declined": ans["not_found"],
+            "status": ans.get("status"),               # v2: ANSWERED / PARTIAL / NOT_FOUND
+            "format_ok": ans.get("format_ok"),         # v2: STATUS line found
+            "status_conflict": ans.get("status_conflict"),
+            "malformed_citations": len(MALFORMED.findall(ans["answer"])),  # computed for v1 too
             "cited": bool(ans["cited"]),
             "cites_valid": not ans["cited_not_retrieved"],
             "num_supported": round(supported / len(ans_nums), 2) if ans_nums else None,
@@ -91,6 +97,10 @@ def main() -> None:
             "n": n,
             "retrieval_hit": round(sum(r["retrieval_hit"] for r in rs) / n, 2),
             "declined": sum(r["declined"] for r in rs),
+            "partial": sum(r["status"] == "PARTIAL" for r in rs),
+            "format_ok": sum(bool(r["format_ok"]) for r in rs),
+            "status_conflicts": sum(bool(r["status_conflict"]) for r in rs),
+            "malformed_citations": sum(r["malformed_citations"] or 0 for r in rs),
             "cited": round(sum(r["cited"] for r in rs) / n, 2),
             "cites_valid": round(sum(r["cites_valid"] for r in rs) / n, 2),
             "num_supported_mean": round(sum(sup) / len(sup), 2) if sup else None,
@@ -103,7 +113,8 @@ def main() -> None:
 
     summary = {s: summarize([r for r in rows if s == "all" or r["split"] == s])
                for s in ("dev", "test", "all") if any(s == "all" or r["split"] == s for r in rows)}
-    out = config.RESULTS_DIR / "answer_eval.json"
+    from pathlib import Path
+    out = Path(a.out)
     out.write_text(json.dumps({"summary": summary, "rows": rows}, indent=1), encoding="utf-8")
     for s, v in summary.items():
         print(s, json.dumps(v))

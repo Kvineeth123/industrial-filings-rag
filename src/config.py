@@ -70,7 +70,8 @@ OLLAMA_URL = "http://localhost:11434"
 GEN_MODEL = "qwen3:4b-instruct-2507-q4_K_M"
 GEN_MAX_TOKENS = 600     # hard cap on output tokens, so a runaway answer cannot loop for minutes
 GEN_TOP_K = 5            # retrieved pages given to the model
-GEN_RETRIEVER = "hybrid+meta+exp"  # best on dev: Recall@5 0.70, Recall@10 0.90, MRR 0.52
+GEN_RETRIEVER = "hybrid+meta+exp"  # chosen on dev (Recall@5 0.70) and used for every reported
+# answer. On the held-out test split dense+meta is better (0.56 vs 0.47); see README Results.
 GEN_NUM_CTX = 8192       # 5 pages x ~700 tokens (up to ~6,000) + prompt + 600-token answer
 
 SEED = 42

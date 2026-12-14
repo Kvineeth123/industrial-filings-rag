@@ -56,7 +56,7 @@ python-multipart==0.0.34
 pytz==2026.6
 PyYAML==6.0.4
 rank-bm25==0.2.2
-regex==2026.12.10
+regex==2025.11.3
 rich==15.0.0
 safehttpx==0.1.7
 safetensors==0.8.0

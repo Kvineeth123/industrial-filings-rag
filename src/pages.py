@@ -47,6 +47,34 @@ def numeric_ratio(text: str) -> float:
     return sum(bool(NUM_TOKEN.match(t)) for t in toks) / len(toks) if toks else 0.0
 
 
+def page_records(pdf, company: str, tok):
+    """Yield one page record per page of `pdf` (a Path named like 3M_2018_10K.pdf).
+    Shared by the full build (main) and the incremental update (src.update_index)."""
+    name = pdf.stem
+    pdf_sha = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    doc_type, period = parse_doc_name(name)
+    with pymupdf.open(pdf) as doc:
+        for i, page in enumerate(doc):
+            text = page.get_text().strip()
+            yield {
+                "page_id": f"{name}#p{i:04d}",
+                "pdf_id": name,
+                "pdf_file": pdf.name,
+                "pdf_sha256": pdf_sha,
+                "page_index": i,
+                "page_number": i + 1,
+                "company": company,
+                "doc_type": doc_type,
+                "fiscal_period": period,
+                "header": f"{company} | {doc_type} | {period} | page {i + 1}",
+                "text": text,
+                "n_tokens": len(tok(text, add_special_tokens=False, verbose=False)["input_ids"]),
+                "has_table": numeric_ratio(text) >= config.TABLE_NUMERIC_RATIO,
+                "low_text": len(text) < 50,
+                "content_hash": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+            }
+
+
 def main() -> None:
     names = (config.EVAL_DIR / "docs.txt").read_text(encoding="utf-8").split()
     company_of = {}
@@ -59,34 +87,11 @@ def main() -> None:
     n_pages = n_table = n_low = 0
     with out.open("w", encoding="utf-8") as f:
         for name in names:
-            pdf = config.RAW_DIR / f"{name}.pdf"
-            pdf_sha = hashlib.sha256(pdf.read_bytes()).hexdigest()
-            doc_type, period = parse_doc_name(name)
-            company = company_of[name]
-            with pymupdf.open(pdf) as doc:
-                for i, page in enumerate(doc):
-                    text = page.get_text().strip()
-                    rec = {
-                        "page_id": f"{name}#p{i:04d}",
-                        "pdf_id": name,
-                        "pdf_file": pdf.name,
-                        "pdf_sha256": pdf_sha,
-                        "page_index": i,
-                        "page_number": i + 1,
-                        "company": company,
-                        "doc_type": doc_type,
-                        "fiscal_period": period,
-                        "header": f"{company} | {doc_type} | {period} | page {i + 1}",
-                        "text": text,
-                        "n_tokens": len(tok(text, add_special_tokens=False, verbose=False)["input_ids"]),
-                        "has_table": numeric_ratio(text) >= config.TABLE_NUMERIC_RATIO,
-                        "low_text": len(text) < 50,
-                        "content_hash": hashlib.sha256(text.encode("utf-8")).hexdigest(),
-                    }
-                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-                    n_pages += 1
-                    n_table += rec["has_table"]
-                    n_low += rec["low_text"]
+            for rec in page_records(config.RAW_DIR / f"{name}.pdf", company_of[name], tok):
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                n_pages += 1
+                n_table += rec["has_table"]
+                n_low += rec["low_text"]
     print(f"{n_pages} pages from {len(names)} PDFs -> {out.name}; "
           f"table-like pages {n_table}, low-text pages {n_low}")
 

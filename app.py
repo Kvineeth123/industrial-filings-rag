@@ -14,7 +14,7 @@ import gradio as gr
 from src import config
 from src.answer import CITE, answer_one
 from src.llm import DEFAULTS, PROVIDERS
-from src.retrieve import Retriever
+from src.retrieve import Retriever, parse_query
 
 print("Loading index and embedding model ...", flush=True)
 R = Retriever()
@@ -48,7 +48,19 @@ def ask(question, provider, model, base_url, api_key, top_k, method):
         return f"**Model call failed:** `{type(e).__name__}: {e}`", [], ""
     answer = CITE.sub(lambda m: pdf_link(m.group(1)) if m.group(1) in PAGES else m.group(0),
                       rec["answer"])
+    # v2 replies are labelled lines; bold the labels and keep the line breaks in Markdown.
+    answer = re.sub(r"^\s*\**(STATUS|ANSWER|EVIDENCE|CALCULATION|MISSING)\**\s*:\**",
+                    r"**\1:**", answer, flags=re.M).replace("\n", "  \n")
     flags = []
+    if rec.get("status") == "PARTIAL":
+        flags.append("PARTIAL answer: the model says something is missing (read MISSING); "
+                     "a number shown may be for a different item or period")
+    if rec.get("status_conflict"):
+        flags.append("STATUS disagrees with MISSING or with a NOT FOUND in the text")
+    if rec.get("format_ok") is False:
+        flags.append("the model ignored the answer format")
+    if rec.get("malformed_citations"):
+        flags.append(f"{rec['malformed_citations']} citation(s) with two page IDs in one bracket")
     if rec["cited_not_retrieved"]:
         flags.append(f"cites pages it was not given: {rec['cited_not_retrieved']}")
     if not rec["cited"] and not rec["not_found"]:
@@ -56,6 +68,14 @@ def ask(question, provider, model, base_url, api_key, top_k, method):
     meta = (f"\n\n---\n*{rec['provider']} · {rec['model']} · {rec['seconds']} s · "
             f"{rec['prompt_tokens']} prompt / {rec['output_tokens']} output tokens*")
     warn = ("\n\n**Check:** " + "; ".join(flags)) if flags else ""
+    # Query analysis, shown so an ambiguous or out-of-scope question is visible as such.
+    named, year, _ = parse_query(question, R.companies)
+    if not named:
+        warn += ("\n\n**Note:** no known company in the question, so all filings were searched. "
+                 f"The corpus covers {', '.join(R.companies)}.")
+    elif year is None:
+        warn += (f"\n\n**Note:** no year in the question, so all {', '.join(sorted(named))} "
+                 "filings were searched. Add a year (e.g. FY2022) for a precise answer.")
     rows = [[i + 1, pid, PAGES[pid]["company"], PAGES[pid]["doc_type"], PAGES[pid]["fiscal_period"],
              PAGES[pid]["page_number"], score, "yes" if pid in rec["cited"] else ""]
             for i, (pid, score) in enumerate(zip(rec["retrieved"], rec["scores"]))]
@@ -85,8 +105,13 @@ with gr.Blocks(title="FinancialFiling Q&A") as demo:
             api_key = gr.Textbox(label="API key (not saved; blank for local models)", type="password")
             with gr.Accordion("Retrieval settings", open=False):
                 top_k = gr.Slider(1, 10, value=config.GEN_TOP_K, step=1, label="Pages given to the model")
-                method = gr.Dropdown(["hybrid+meta+exp", "hybrid+meta", "hybrid", "dense", "bm25"],
-                                     value=config.GEN_RETRIEVER, label="Retriever")
+                # Default = the retriever chosen on dev and used for every reported answer.
+                # dense+meta scored best on the held-out test split (Recall@5 0.56).
+                method = gr.Dropdown(["hybrid+meta+exp", "dense+meta", "dense+meta+exp", "hybrid+meta",
+                                      "dense", "hybrid", "bm25", "dense+meta+rr"],
+                                     value=config.GEN_RETRIEVER, label="Retriever",
+                                     info="hybrid+meta+exp: chosen on dev, used for the reported "
+                                          "answers. dense+meta: best on the test split.")
     out = gr.Markdown(label="Answer")
     table = gr.Dataframe(headers=["rank", "page_id", "company", "type", "period", "page", "score", "cited"],
                          label="Retrieved pages", interactive=False)

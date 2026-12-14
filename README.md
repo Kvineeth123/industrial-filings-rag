@@ -15,16 +15,20 @@ and a 4-billion-parameter language model on a laptop.
 > Two off-the-shelf cross-encoder re-rankers were tested and rejected: they favour prose over
 > the statement tables that hold the answers.
 
-Contents: [Quick start](#quick-start) · [Data](#data) · [How it works, step by step](#how-it-works-step-by-step) ·
+Contents: [Quick start](#quick-start) · [Data](#data) · [Storage](#where-the-data-is-stored) · [How it works, step by step](#how-it-works-step-by-step) ·
 [Evaluation](#evaluation) · [Results](#results) · [Where it fails](#where-it-fails) ·
-[Web UI](#web-ui-bring-your-own-model) · [Limitations](#limitations-and-next-steps) ·
+[Web UI](#web-ui-bring-your-own-model) · [Production](#production-sketch-1000-concurrent-queries) · [Limitations](#limitations-and-next-steps) ·
 [Repository layout](#repository-layout)
 
 ---
 
 ## Quick start
 
-Python 3.12. The commands below are for Windows; on Linux or macOS use `.venv/bin/python`.
+Python 3.12.10 (pinned in `requirements.txt`; the full resolved set is in
+`requirements-lock.txt`). The commands are for Windows PowerShell; on Linux or macOS use
+`.venv/bin/python`.
+
+**1. Build the corpus and index** (CPU only, about 25 minutes the first time):
 
 ```powershell
 python -m venv .venv
@@ -33,16 +37,45 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m src.download         # the 17 PDFs, about 34 MB
 .\.venv\Scripts\python.exe -m src.pages            # one record per PDF page (2,555 pages)
 .\.venv\Scripts\python.exe -m src.index            # 6,151 pieces embedded, about 18 min on a 4-core CPU
-.\.venv\Scripts\python.exe -m src.eval_retrieval --split test
 ```
 
-Answer generation uses a local model through [Ollama](https://ollama.com):
+**2. Retrieval results** (`results/retrieval_dev.json`, `results/retrieval_test.json`). Without
+`--methods`, all 14 methods run, including the two re-rankers. bge-reranker-base is a 1.1 GB
+download and takes about 30 s per question, so the fast run lists the methods:
+
+```powershell
+$m = "bm25,dense,hybrid,bm25+meta,dense+meta,hybrid+meta,bm25+meta+xb,dense+meta+exp,hybrid+meta+xb,hybrid+meta+exp"
+.\.venv\Scripts\python.exe -m src.eval_retrieval --split dev --methods $m
+.\.venv\Scripts\python.exe -m src.eval_retrieval --split test --methods $m
+.\.venv\Scripts\python.exe -m src.eval_retrieval --split test --methods dense+meta+rr,hybrid+meta+rr,dense+meta+rrb,hybrid+meta+rrb
+```
+
+**3. Answers.** Install [Ollama](https://ollama.com/download) and start it; the desktop app
+starts the server for you. Then run the commands below. Each answer run takes about 80 minutes
+on a 4 GB GPU.
 
 ```powershell
 ollama pull qwen3:4b-instruct-2507-q4_K_M          # 2.5 GB, Apache-2.0, non-thinking build
-.\.venv\Scripts\python.exe -m src.answer --split all
-.\.venv\Scripts\python.exe -m src.eval_answers
+# prompt v1 (the default; the clean held-out answer results) -> results/answers_all.jsonl
+.\.venv\Scripts\python.exe -m src.answer --split all --prompt v1
+.\.venv\Scripts\python.exe -m src.eval_answers --file results/answers_all.jsonl --out results/answer_eval.json
+# prompt v2 (stricter format; tested and rejected) -> results/answers_all_v2.jsonl
+.\.venv\Scripts\python.exe -m src.answer --split all --prompt v2
+.\.venv\Scripts\python.exe -m src.eval_answers --file results/answers_all_v2.jsonl --out results/answer_eval_v2.json
+```
+
+**4. Manual steps.** These have no script:
+- **Correctness grading.** Each test answer was graded by hand against the gold answer into
+  `results/manual_grades_test.csv` (v1) and `results/manual_grades_test_v2.csv` (v2). Each CSV
+  row has a one-line reason.
+- **Demo queries.** `results/demo_queries.md` was assembled by hand from the answer files and
+  the page text.
+
+**5. Web UI and tests:**
+
+```powershell
 .\.venv\Scripts\python.exe app.py                  # web UI at http://127.0.0.1:7860
+.\.venv\Scripts\python.exe -m tests.test_update_index   # checks the incremental index update
 ```
 
 ## Data
@@ -69,6 +102,27 @@ Lockheed Martin, Amcor, AES and American Water Works. They cover 17 documents fi
 **Split:** stratified by company with seed 42, so every company appears in both halves.
 - 10 **dev** questions: every design choice was made on these.
 - 24 **test** questions: reported, never tuned on.
+
+## Where the data is stored
+
+Everything is a local file; there is no database server. `data/` is not committed to GitHub:
+the PDFs are downloaded and the rest is rebuilt from them.
+
+| Path | What it holds | Written by |
+|---|---|---|
+| `data/raw/*.pdf` | The 17 source PDFs (about 34 MB) | `src.download` |
+| `data/processed/pages.jsonl` | 2,555 page records: text, metadata, hashes (one JSON object per line) | `src.pages` |
+| `data/index/dense.faiss` | The FAISS index: 6,151 vectors × 384 floats (9.4 MB) | `src.index` |
+| `data/index/pieces.jsonl` | Text of each piece and the page it belongs to; line *i* is vector *i* | `src.index` |
+| `eval/questions.jsonl` | 34 questions with the gold answer, gold pages and dev/test split | `src.build_eval` |
+| `results/*.json*` | Retrieval and answer evaluations, hand grades, demo queries | the eval scripts |
+
+**At start-up** (`Retriever()`, about 20 s) the app does three things:
+- loads the page records and the FAISS index into memory;
+- builds the BM25 index in memory from the page text (BM25 is never saved to disk);
+- loads the embedding model.
+
+A query then touches no disk except to read the PDF when you click a citation.
 
 ## How it works, step by step
 
@@ -245,11 +299,90 @@ A re-ranker fine-tuned on financial tables is the next thing to try.
 - Temperature is 0 with seed 42, the context window is 8,192 tokens and output is capped at
   600 tokens. The prompt averages 4.9k tokens.
 
-**Rules in the system prompt:**
-- Use only the given pages.
-- Put a `[page_id]` after every fact.
-- Show formulas for calculations.
-- Answer `NOT FOUND` if the pages do not contain the answer.
+**The prompt.** Each call sends a system message and a user message.
+
+The user message is built by `build_prompt()`:
+
+```
+Filing pages:
+
+[3M_2018_10K#p0059] 3M | 10K | 2018 | page 60
+<full text of the page>
+
+---
+
+[3M_2018_10K#p0038] 3M | 10K | 2018 | page 39
+<full text of the page>
+
+… (5 pages in rank order)
+
+Question: <the user's question>
+```
+
+There are two system prompts:
+- **v1**, the default, is free text; it is quoted further below.
+- **v2** (`--prompt v2`) forces a fixed format. It was tested and **rejected** (see
+  [Results](#results)), but it is kept for its machine-readable status.
+
+v2, verbatim:
+
+```
+You are a financial analyst assistant. Use ONLY the filing pages provided, never outside knowledge. Each page starts with its ID in square brackets.
+
+Reply in exactly this format, these five labels in this order:
+STATUS: ANSWERED or PARTIAL or NOT_FOUND
+ANSWER: one line with the direct answer (a number with units, Yes/No with a short reason, or a short phrase). If STATUS is NOT_FOUND, write: NOT FOUND
+EVIDENCE: bullet points; put the page ID after every fact or number, e.g. [3M_2018_10K#p0059]
+CALCULATION: the formula, the inputs with their page IDs, and the result; or: none
+MISSING: what information is missing; or: none
+
+Rules:
+1. ANSWERED: the pages contain everything needed. If a ratio or metric is asked and all of its inputs are on the pages, compute it yourself; a ratio that is not printed is not a reason for NOT_FOUND.
+2. PARTIAL: only for questions with several parts, when the pages answer some parts but not others. Answer the parts they support and list the rest under MISSING.
+3. NOT_FOUND: the pages do not contain the exact item asked for. Give no number and no Yes/No.
+4. Never substitute: a different line item (for example operating income when net income is asked) or a different period (for example the prior year) is not the answer. If only a substitute is on the pages, the status is NOT_FOUND.
+5. STATUS must agree with MISSING: if anything the ANSWER needs is listed under MISSING, STATUS cannot be ANSWERED. Never write NOT FOUND in a reply whose STATUS is ANSWERED or PARTIAL.
+6. A Yes/No answer must agree with the evidence you cite; do not contradict what the cited pages state.
+7. If the question says a metric may not be meaningful for this company, you may answer that, giving the reason with citations.
+8. Cite exactly one page ID per bracket, copied as shown, e.g. [3M_2018_10K#p0059]. Never put two IDs in one bracket.
+9. Be concise.
+```
+
+**The three answer categories (v2).** The code reads the `STATUS` line instead of guessing the
+outcome from free text:
+
+| STATUS | Meaning | What the UI does |
+|---|---|---|
+| `ANSWERED` | The pages contain everything needed | Shows the answer with clickable citations |
+| `PARTIAL` | Only some parts are supported | Shows the answer with a warning to read `MISSING` |
+| `NOT_FOUND` | The exact item is not on the pages | Shows `NOT FOUND` and what is missing |
+
+**Code-side guards** (`outcome()` in `src/answer.py`). The UI flags each of these:
+- `format_ok`: whether a `STATUS` line was found.
+- `status_conflict`: `ANSWERED` while `MISSING` is not `none`, or "NOT FOUND" written inside a
+  non-NOT_FOUND reply.
+- `malformed_citations`: two page IDs inside one bracket.
+
+**Prompt v1** (the default) is the original free-text prompt. It produced
+`results/answers_all.jsonl`. For v1, the code flags an answer that declines only partway
+through ("NOT FOUND" not at the start), which is how v1 hid 3 declines:
+
+> You are a financial analyst assistant. Answer ONLY from the filing pages provided. Each page
+> starts with its ID in square brackets. After every fact or number you use, cite its page ID
+> in square brackets, e.g. [3M_2018_10K#p0059]. For calculations, show the formula and the
+> inputs with their citations, then the result. If the pages do not contain what is needed,
+> reply exactly: NOT FOUND, then one sentence on what is missing. Be concise.
+
+**Why v2 exists.** v1 failed in four ways on the 34 questions:
+1. It declined only at the end of a long answer (3 test answers). The automatic counter missed
+   these.
+2. It mixed an answer with NOT FOUND ("No, … NOT FOUND: …").
+3. It refused to compute a ratio whose inputs were on the pages.
+4. It wrote malformed citations such as `[BOEING_2022_10K#p0034#p0034]` (6 on test).
+
+*Caveat:* v2 was written after reading these failures, test questions included, so its test
+numbers are not clean held-out numbers. It was tuned in two rounds on 5 questions, then frozen.
+See [Results](#results) for v1 against v2.
 
 **Why not the default tag.** The `qwen3:4b` tag is a thinking-only build that ignores
 `think:false` and took over 10 minutes per question here, so the separate instruct build is
@@ -266,6 +399,49 @@ used.
   like $2,018M. The reported 87% is the mean over answers that contain at least one number.
 - **Blind spot:** both checks miss a wrong yes/no conclusion when its numbers are right. See
   [Where it fails](#where-it-fails).
+
+### 11. Keeping the index fresh without re-embedding everything
+
+Filings arrive every quarter, and rebuilding the whole index takes about 18 minutes. The
+`src/update_index.py` script handles one filing at a time and re-embeds only the pages whose
+text changed:
+
+```powershell
+.\.venv\Scripts\python.exe -m src.update_index data\raw\3M_2024_10K.pdf --dry-run   # report only
+.\.venv\Scripts\python.exe -m src.update_index data\raw\3M_2024_10K.pdf             # apply
+```
+
+**How it decides.** It builds the filing's page records with the same code as the full build
+(`page_records()` in `src/pages.py`), then compares them with the stored pages of that filing
+using `content_hash` (the SHA-256 of the page text):
+
+| Page | Action |
+|---|---|
+| New (not stored yet) | Split into pieces, embed, append |
+| Changed (hash differs) | Delete its old vectors, embed the new text, append |
+| Unchanged (same hash) | Skip: no embedding |
+| Gone (the new PDF is shorter) | Delete its vectors |
+
+**How deleting works.** The flat FAISS index identifies a vector by its row number, and line
+*i* of `pieces.jsonl` describes vector *i*. FAISS's `remove_ids` deletes rows and shifts the
+later rows up, so the script deletes the same lines from `pieces.jsonl`. The rule "line *i* =
+vector *i*" survives, and there is no need for an ID-mapping wrapper.
+
+**Safety.** All three files (`dense.faiss`, `pieces.jsonl`, `pages.jsonl`) are written to a
+temporary file and then swapped in, with the old version kept as `.bak`. BM25 needs nothing,
+because it is rebuilt in memory each time the app starts. Restart `app.py` to load the update.
+
+**Tested** by `python -m tests.test_update_index`, which works on a temporary copy of the index:
+
+| Check | Result |
+|---|---|
+| Remove a 14-page filing, then add it back | Only its 36 pieces were embedded (10.5 s). Every vector matches the full build (minimum cosine 1.000000). |
+| Run again on the same PDF | Nothing changed, nothing embedded |
+| Mark 2 pages of a 160-page 10-K as changed | Only their 5 pieces were re-embedded (1.8 s, against about 18 min for a full rebuild) |
+| Search the updated copy | The top 5 pages are identical to the original index |
+
+The timings were measured while the answer run was using the same CPU, so they are upper
+bounds.
 
 ## Evaluation
 
@@ -308,11 +484,31 @@ questions where two retrievers disagree.
 - **Selection.** Hybrid + filter + expansion won on dev by one question, so I report it unchanged. The system I would ship is dense + filter.
 
 **Answers** (hybrid + filter + expansion, the system chosen on dev; 24 test questions, graded
-by hand):
+by hand in [`manual_grades_test.csv`](results/manual_grades_test.csv) and
+[`manual_grades_test_v2.csv`](results/manual_grades_test_v2.csv)):
 
-| Correct | Partly correct | Wrong | Declined (`NOT FOUND`) |
-|---|---|---|---|
-| 11 | 3 | 3 | 7 |
+| Prompt | Correct | Partly correct | Wrong | Declined (`NOT FOUND`) |
+|---|---|---|---|---|
+| **v1, free text (default; clean held-out)** | **11** | 3 | **3** | 7 |
+| v2, strict format (post hoc: written after reading test failures) | 10 | 2 | 8 | 4 |
+
+**v2 was rejected.** It produced 5 more wrong answers, even though it was shaped by the test
+failures, which should have favoured it.
+- **What it fixed.**
+  - The format was followed in 34 of 34 answers.
+  - Malformed citations on test fell from 6 to 1.
+  - The Boeing legal answer is now correct.
+- **What it broke.**
+  - **Answer before reasoning.** The format puts the one-line `ANSWER` before the
+    `CALCULATION`, so the 4B model commits to a number before working it out. In 2 answers
+    (Lockheed revenue growth rate, AES return on assets) the calculation underneath shows the
+    `ANSWER` line is wrong. v1 got both right.
+  - **Substitute numbers.** `PARTIAL` became a way to give one: the bad-debt allowance instead
+    of net receivables, and the 2017 value for a 2018 question. v1 had declined both.
+- **The next try** would put `CALCULATION` before `ANSWER`. It was not run, so as not to tune
+  the prompt further on test questions.
+
+The figures below are for v1:
 
 - 17 of the 18 answers that cite pages cite only retrieved pages.
 - On average, 87% of the numbers in an answer appear in the retrieved text.
@@ -326,21 +522,22 @@ by hand):
 
 ## Where it fails
 
-Of the 12 test questions whose gold page was not in the top 5:
+**Retrieval misses.** 12 test questions had no gold page in the top 5:
 - **Fusion pushed out a good dense hit (8).** Dense + filter + expansion had ranked the gold
   page 1st–5th.
 - **Wording mismatch (1).** "Exclude M&A" appears in the filing as "organic"; the gold page
   ranked 70th.
 - **No year in the question (1).** All of the company's filings are searched; the gold page
-  ranked 29th.
+  ranked 29th. The UI now says so when this happens.
 - **Other pages outrank the statement (2).**
 
-The model then:
-- declined 6 times, and answered 6 times: 3 correct, 1 partly correct, 2 wrong.
-- **Wrong conclusion with no citation (Boeing):** it quoted the Lion Air and Ethiopian Airlines
-  lawsuits yet answered "No".
-- **Retrieved page left unused (3M):** it refused to compute a quick ratio from a balance sheet
-  it had been given.
+On those 12 misses, the v1 model declined 6 times and answered 6 times: 3 correct, 1 partly
+correct and 2 wrong. One of the wrong answers was **a wrong conclusion with no citation**
+(Boeing): the model quoted the Lion Air and Ethiopian Airlines lawsuits, yet answered "No".
+
+**Answer-step failures with the gold page retrieved.** Example: the **retrieved page was left
+unused** (3M). The balance sheet was ranked 3rd, but the model refused to compute the quick
+ratio from it.
 
 ## Web UI (bring your own model)
 
@@ -361,6 +558,46 @@ panel:
 API keys are used only for the request. They are never written to disk, and Gradio's in-browser
 run history is turned off (`run_history=False`), so inputs are not stored in the browser either.
 
+## Production sketch: 1,000 concurrent queries
+
+**The bottleneck is generation, not search.** Search is cheap: the index is 9.4 MB in memory,
+and one query needs one embedding and one pass over 6,151 vectors. Generation is not: each
+answer reads about 4.9k prompt tokens and writes about 317 tokens (measured means). On this
+laptop that is 142 s per question, so 1,000 queries one at a time would take about 39 hours.
+
+```
+client ─► API gateway (auth, rate limit) ─► request queue (backpressure, timeouts)
+                                             │
+             ┌───────────────────────────────┴───────────────────────────────┐
+             ▼                                                               ▼
+  retrieval service × N (CPU)                                answer cache (question + filings → answer)
+  filter + expansion, query embedding,                                       ▲
+  FAISS + BM25 in memory, index files                                        │
+  read-only, hot-swapped after update_index                                  │
+             │ top-5 pages                                                   │
+             ▼                                                               │
+  LLM serving tier (GPU): vLLM with continuous batching ─────────────────────┘
+             │ answer + STATUS + citations
+             ▼
+  checks (citation validity, status conflict) ─► stream the answer to the client; log it
+```
+
+**Sizing.** GPUs needed ≈ (queries × tokens per query) ÷ (tokens/s per GPU × target seconds).
+As an example, assume one GPU sustains 5,000 tokens/s for this 4B model with batching. *This
+is an assumption: measure it on the target GPU and plug in your own figure.* Then:
+1. 1,000 queries × about 5,200 tokens = 5.2M tokens.
+2. One GPU takes 5.2M ÷ 5,000 ≈ 1,040 s, about 17 minutes.
+3. Answering all 1,000 within 60 s therefore needs about 17 GPUs. Cache hits and shorter
+   contexts (top-3 instead of top-5 pages) cut that directly.
+
+**Operations:**
+- **Retrieval replicas are stateless.** An index update writes new files, and the replicas
+  reload them, so a rolling restart costs no downtime.
+- **Streaming.** Stream tokens to the client, and set a per-request timeout.
+- **Monitoring.** Watch the share of `NOT_FOUND`, `PARTIAL` and status-conflict replies,
+  citation validity, top-1 retrieval scores, and p95 latency. A rise in `NOT_FOUND` after a
+  corpus update usually means an ingestion problem.
+
 ## Limitations and next steps
 
 - **The evaluation set is small.** With 24 test questions, the 95% Wilson interval (a
@@ -373,9 +610,8 @@ run history is turned off (`run_history=False`), so inputs are not stored in the
   in code.
 - **Speed.** At 142 s per question, 1,000 queries take about 39 hours one at a time on this
   laptop. A batched GPU server (for example vLLM) or a hosted model is needed for real load.
-- **Freshness.** Page content hashes let a new filing (about 150 pages) be embedded on its own
-  in about 62 s and appended. Replacing changed pages needs `IndexIDMap2` (a FAISS wrapper that
-  allows replacing vectors by ID), which is not built yet.
+- **Freshness** is handled incrementally; see
+  [Keeping the index fresh](#keeping-the-index-fresh-without-re-embedding-everything).
 - **Built but not used:** `src/summarize.py` (LLM page summaries) and `src/ingest.py`
   (fixed 448-token chunks and heading-aware chunks).
 
@@ -385,6 +621,7 @@ run history is turned off (`run_history=False`), so inputs are not stored in the
 - `data/raw/`, `data/processed/`, `data/index/`: PDFs and generated files, not committed.
 - `eval/`: the question set (`questions.jsonl`) and the document list (`docs.txt`).
 - `results/`: retrieval and answer evaluations, hand grades and demo queries.
+- `tests/`: `test_update_index.py` checks the incremental index update on a temporary copy.
 - `write-up/`: the 2-page write-up (`writeup.md` → `render.py` → `writeup.pdf`).
 
 _Video link: to be added._

@@ -1,0 +1,25 @@
+id,grade,note
+financebench_id_00070,wrong,"ANSWER line says Yes; the evidence then computes -1,561M and corrects itself to No, with a second STATUS line"
+financebench_id_00464,partial,"PARTIAL: no explicit statement, but notes revenue sensitivity to airline demand (v1 declined)"
+financebench_id_00494,correct,"737, 777X and 787 rate changes"
+financebench_id_00499,wrong,"Says capital-intensive; gold says No. Also cites p0039, which was not retrieved"
+financebench_id_00517,wrong,"Claims only Global Services exceeds 20% at 98% of revenue (v1 partly correct)"
+financebench_id_00540,declined,NOT_FOUND
+financebench_id_00678,wrong,"Says gross margin not improving; gold says improving 4.8% -> 5.3%"
+financebench_id_00807,declined,"PARTIAL but gives no ratio; says the quick ratio is not meaningful and not computable although the balance sheet was retrieved"
+financebench_id_01091,correct,"Yes: Lion Air and Ethiopian Airlines lawsuits, with citation (v1 wrong)"
+financebench_id_01148,correct,Packaging
+financebench_id_01226,correct,"Margin down 1.7 pp; drivers match"
+financebench_id_01858,correct,65th consecutive year of increases
+financebench_id_01865,declined,NOT_FOUND
+financebench_id_01928,correct,"$2,018M"
+financebench_id_01930,correct,"$7M, 0% (flat)"
+financebench_id_01935,correct,Supplemental indentures substituting the issuer
+financebench_id_01936,correct,"$93M: $81M employee (87%)"
+financebench_id_03029,correct,"$1,577M"
+financebench_id_03718,wrong,"ANSWER line 1.8%; the calculation then loops; cites a 3M page ID for Lockheed figures (v1 correct)"
+financebench_id_03882,wrong,"PARTIAL with $35.3M, the bad-debt allowance, as the answer (v1 declined)"
+financebench_id_04412,declined,NOT_FOUND
+financebench_id_05718,partial,"$0.389B vs gold $0.40B (same as v1)"
+financebench_id_10285,wrong,"PARTIAL with the 2017 value $12,672M for a 2018 question (v1 declined)"
+financebench_id_10420,wrong,"ANSWER line -1.43%; its own calculation gives -1.53%, which rounds to the gold -0.02 (v1 correct)"
